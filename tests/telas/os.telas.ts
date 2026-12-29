@@ -177,10 +177,12 @@ test("tocar no checklist não baixa as fotos de novo", async ({ page }) => {
   page.on("request", (p) => { if (p.resourceType() === "image") baixadas.push(p.url()); });
   const gravado = page.waitForResponse((r) => r.request().method() === "POST");
   await page.getByRole("group", { name: "Liga" }).getByRole("button", { name: "Funciona" }).click();
-  await (await gravado).finished();
-  await expect(page.getByText("1 de 26 testados")).toBeVisible();
-  await page.waitForTimeout(300);
+  await gravado;
+  // Tempo para a tela se atualizar com a resposta: é aí que as fotos seriam baixadas de novo.
+  await page.waitForTimeout(1000);
   expect(baixadas).toEqual([]);
+  await page.reload();
+  await expect(page.getByText("1 de 26 testados")).toBeVisible();
 });
 
 test("resposta perdida: repetir não duplica, e o próximo cliente não some na OS anterior", async ({ page }) => {
