@@ -9,6 +9,9 @@ interface Dados {
   relato: string;
   clienteNome: string;
   clienteTelefone: string;
+  numeroSerie: string;
+  acessorios: string;
+  prazo: string;
 }
 
 export function Corrigir({ os, atual }: { os: { lojaId: string; osId: string }; atual: Dados }) {
@@ -52,7 +55,10 @@ export function Corrigir({ os, atual }: { os: { lojaId: string; osId: string }; 
       }}
     >
       <Campo rotulo="Marca e modelo">{(a) => <input {...a} autoFocus maxLength={120} {...campo("modelo")} />}</Campo>
+      <Campo rotulo="IMEI ou número de série">{(a) => <input {...a} maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} {...campo("numeroSerie")} />}</Campo>
       <Campo rotulo="Relato do cliente">{(a) => <textarea {...a} rows={3} maxLength={2000} {...campo("relato")} />}</Campo>
+      <Campo rotulo="Acessórios deixados">{(a) => <input {...a} maxLength={500} autoComplete="off" {...campo("acessorios")} />}</Campo>
+      <Campo rotulo="Prazo combinado">{(a) => <input {...a} type="date" {...campo("prazo")} />}</Campo>
       <Campo rotulo="Nome do cliente">{(a) => <input {...a} maxLength={120} {...campo("clienteNome")} />}</Campo>
       <Campo rotulo="Telefone com DDD">{(a) => <input {...a} type="tel" maxLength={20} {...campo("clienteTelefone")} />}</Campo>
       <p className="nota">

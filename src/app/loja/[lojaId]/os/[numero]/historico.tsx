@@ -1,5 +1,10 @@
 import type { Evento } from "@/modules/ordem-servico";
-import { CAMPOS_CORRIGIDOS, escreverMomento, SITUACOES } from "../nomes";
+import { CAMPOS_CORRIGIDOS, escreverDia, escreverMomento, SITUACOES } from "../nomes";
+
+function escrever(campo: string, valor: string | null): string {
+  if (valor === null) return "vazio";
+  return campo === "prazo" ? escreverDia(valor) : valor;
+}
 
 export function Historico({ eventos }: { eventos: Evento[] }) {
   return (
@@ -9,12 +14,12 @@ export function Historico({ eventos }: { eventos: Evento[] }) {
           <strong>
             {e.tipo === "situacao" && SITUACOES[e.situacao].nome}
             {e.tipo === "retirada" && "Cliente retirou o aparelho"}
-            {e.tipo === "correcao" && `${CAMPOS_CORRIGIDOS[e.campo] ?? e.campo}: corrigido`}
+            {e.tipo === "correcao" && `${CAMPOS_CORRIGIDOS[e.campo] ?? e.campo}: ${e.campo === "senha" ? "alterada" : "corrigido"}`}
           </strong>
           {e.tipo === "situacao" && e.motivo && <div>{e.motivo}</div>}
-          {e.tipo === "correcao" && (
+          {e.tipo === "correcao" && e.campo !== "senha" && (
             <div>
-              De “{e.antes ?? "vazio"}” para “{e.depois ?? "vazio"}”
+              De “{escrever(e.campo, e.antes)}” para “{escrever(e.campo, e.depois)}”
             </div>
           )}
           <div className="nota">

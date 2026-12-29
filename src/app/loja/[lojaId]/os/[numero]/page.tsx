@@ -3,14 +3,15 @@ import { notFound } from "next/navigation";
 import { Icone } from "@/app/_ui/icone";
 import { escreverTelefone } from "@/modules/telefone";
 import { lerOs, type OsCompleta } from "@/modules/ordem-servico";
-import { emDias, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
-import { textoDaGarantia } from "../situacao";
+import { emDias, escreverDia, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
+import { textoDaGarantia, textoDoPrazo } from "../situacao";
 import { VoltarParaLista } from "../voltar-para-lista";
 import { ChecklistDaOs } from "./checklist-da-os";
 import { Corrigir } from "./corrigir";
 import { FotosDaOs } from "./fotos-da-os";
 import { Historico } from "./historico";
 import { Itens } from "./itens";
+import { SenhaDoAparelho } from "./senha";
 import { MudarSituacao } from "./mudar-situacao";
 
 export async function generateMetadata({ params }: PageProps<"/loja/[lojaId]/os/[numero]">): Promise<Metadata> {
@@ -39,6 +40,7 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
 
   const alvo = { lojaId, osId: os.id };
   const garantia = textoDaGarantia(os);
+  const prazo = textoDoPrazo(os);
   const whatsapp = linkDoWhatsApp(os);
   const semTeste = (momento: "entrada" | "saida") =>
     os.checklist.every((t) => t.momento !== momento || t.resultado === "nao_testado");
@@ -79,6 +81,7 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
           <div>
             Garantia: <strong>{garantia.principal}</strong> {garantia.nota}
           </div>
+          {prazo && <div className={prazo.atrasado ? "demorando" : undefined}>{prazo.texto}</div>}
         </div>
         <MudarSituacao
           os={alvo}
@@ -88,6 +91,7 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
           podeRetirar={os.podeRetirarSemConserto}
           semTeste={{ entrada: semTeste("entrada"), saida: semTeste("saida") }}
           total={os.total}
+          acessorios={os.acessorios}
         />
       </section>
 
@@ -96,6 +100,12 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
           <section>
             <h2>Relato do cliente</h2>
             <p className="texto">{os.relato}</p>
+            <dl className="dados">
+              <div><dt>IMEI ou número de série</dt><dd>{os.numeroSerie ?? "Não informado"}</dd></div>
+              <div><dt>Acessórios deixados</dt><dd>{os.acessorios ?? "Nenhum anotado"}</dd></div>
+              <div><dt>Prazo combinado</dt><dd>{os.prazo ? escreverDia(os.prazo.dia) : "Não combinado"}</dd></div>
+              {os.naLoja && <div><dt>Senha do aparelho</dt><dd><SenhaDoAparelho os={alvo} temSenha={os.temSenha} /></dd></div>}
+            </dl>
             {os.naLoja && (
               <Corrigir
                 os={alvo}
@@ -104,6 +114,9 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
                   relato: os.relato,
                   clienteNome: os.clienteNome,
                   clienteTelefone: os.clienteTelefone ? escreverTelefone(os.clienteTelefone) : "",
+                  numeroSerie: os.numeroSerie ?? "",
+                  acessorios: os.acessorios ?? "",
+                  prazo: os.prazo?.dia ?? "",
                 }}
               />
             )}

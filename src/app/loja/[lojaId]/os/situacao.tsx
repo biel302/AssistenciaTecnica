@@ -13,6 +13,17 @@ export function Situacao({ situacao }: { situacao: SituacaoOs }) {
   );
 }
 
+/** Só enquanto o conserto está em andamento: depois de pronta, o prazo já não cobra ninguém. */
+export function textoDoPrazo({
+  prazo,
+  situacao,
+}: Pick<ResumoDaOs, "prazo" | "situacao">): { texto: string; atrasado: boolean } | null {
+  if (!prazo || !["aberta", "aguardando_aprovacao", "em_reparo"].includes(situacao)) return null;
+  const { dia, diasRestantes } = prazo;
+  if (diasRestantes < 0) return { texto: `Prazo venceu há ${emDias(-diasRestantes)}`, atrasado: true };
+  return { texto: diasRestantes === 0 ? "Prazo: hoje" : `Prazo: ${escreverDia(dia).slice(0, 5)}`, atrasado: false };
+}
+
 /** Vigente, vencida, ainda por começar ou inexistente. */
 export function textoDaGarantia({
   garantia,

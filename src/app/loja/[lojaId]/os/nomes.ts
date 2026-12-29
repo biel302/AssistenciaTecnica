@@ -74,6 +74,11 @@ export function escreverDia(data: string): string {
   return data.split("-").reverse().join("/");
 }
 
+/** O dia de hoje na loja, como "2027-03-29". */
+export function hoje(): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Recife" }).format(new Date());
+}
+
 const momento = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
   timeStyle: "short",
@@ -94,6 +99,9 @@ export function escreverMomentoCurto(instante: string): string {
   return curto.format(new Date(instante));
 }
 
+export const DICA_DA_SENHA =
+  "Se for desenho, escreva a ordem dos pontos: 1-2-5-8. Só aparece dentro da OS e é apagada na retirada.";
+
 export const TELEFONE_INVALIDO = "Confira o telefone: DDD e número, como (81) 90555-0142.";
 
 export const CAMPOS_CORRIGIDOS: Record<string, string> = {
@@ -101,4 +109,8 @@ export const CAMPOS_CORRIGIDOS: Record<string, string> = {
   relato: "Relato",
   cliente_nome: "Nome do cliente",
   cliente_telefone: "Telefone",
+  numero_serie: "IMEI ou número de série",
+  acessorios: "Acessórios",
+  prazo: "Prazo",
+  senha: "Senha do aparelho",
 };

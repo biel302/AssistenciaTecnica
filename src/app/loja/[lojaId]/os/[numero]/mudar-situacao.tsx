@@ -23,6 +23,7 @@ export function MudarSituacao({
   podeRetirar,
   semTeste,
   total,
+  acessorios,
 }: {
   os: { lojaId: string; osId: string };
   situacao: SituacaoOs;
@@ -31,6 +32,7 @@ export function MudarSituacao({
   podeRetirar: boolean;
   semTeste: { entrada: boolean; saida: boolean };
   total: Centavos;
+  acessorios: string | null;
 }) {
   const [pedido, setPedido] = useState<{ de: SituacaoOs; passo: Passo } | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -49,7 +51,9 @@ export function MudarSituacao({
     focarEm.current = null;
   }, [pendente, situacao, naLoja, gravando]);
 
-  const saida = semTeste.saida ? " O checklist de saída está sem nenhum teste." : "";
+  const saida =
+    (acessorios ? ` Devolva também: ${acessorios.replace(/\.$/, "")}.` : "") +
+    (semTeste.saida ? " O checklist de saída está sem nenhum teste." : "");
   const passos: Passo[] = proximas
     .filter((p): p is { para: Destino; exigeMotivo: boolean } => p.para !== "aberta")
     .sort((a, b) => ordemDaAcao(situacao, a.para) - ordemDaAcao(situacao, b.para))

@@ -22,6 +22,7 @@ mudar o banco, rode `npm run banco:tipos`.
 
 - **Situação**: em que ponto a OS está. Não use "status".
 - **Dias na loja**: da abertura até a retirada do aparelho.
+- **Prazo**: dia prometido ao cliente para o conserto ficar pronto. Não é a garantia.
 - **Garantia**: conta da entrega, nunca da abertura.
 - **Retirada**: o aparelho saiu da loja, com ou sem conserto. **Entregue**: saiu consertado.
 - **Estorno**: lançamento contrário que anula outro. Lançamento não se edita nem apaga.

@@ -317,14 +317,98 @@ test("retirada sem conserto entra no histórico com autor", () =>
     expect(rows).toEqual([{ situacao: "cancelada", retirada: true, por_nome: "Ana" }]);
   }));
 
+async function emDias(banco: Banco, dias: number) {
+  const { rows } = await banco.query<{ dia: string }>(
+    "select ((now() at time zone 'America/Recife')::date + $1::int)::text as dia",
+    [dias],
+  );
+  return rows[0]?.dia ?? "";
+}
+
+test("a senha do aparelho some na retirada e nunca entra no histórico nem na busca", () =>
+  comOs(async (banco, lojaId, osId) => {
+    const trocar = (senha: string) =>
+      banco.query("select public.corrigir_os($1, $2, p_senha => $3)", [lojaId, osId, senha]);
+    const senhas = async () => (await banco.query<{ senha: string }>("select senha from public.os_senhas")).rows;
+    await trocar(" segredo1 ");
+    expect(await senhas()).toEqual([{ senha: "segredo1" }]);
+    await trocar("segredo1");
+    await trocar("segredo2");
+    await banco.query("select public.corrigir_os($1, $2, p_modelo => 'Outro')", [lojaId, osId]);
+    expect(await senhas()).toEqual([{ senha: "segredo2" }]);
+    const rastro = await banco.query("select antes, depois from public.os_correcoes where campo = 'senha'");
+    expect(rastro.rows).toEqual([{ antes: null, depois: null }, { antes: null, depois: null }]);
+    const tudo = await banco.query(
+      `select (select string_agg(l::text, '') from public.os_lista l) ||
+        (select string_agg(h::text, '') from public.os_historico_lista h) as texto`,
+    );
+    expect(JSON.stringify(tudo.rows)).not.toContain("segredo");
+    expect(await erroDe(banco, "delete from public.os_senhas")).toContain("permission denied");
+
+    await trocar("");
+    expect(await senhas()).toEqual([]);
+    await trocar("segredo3");
+    const usuario = await banco.query<{ sub: string }>("select auth.uid() as sub");
+    await comoIntruso(banco);
+    expect(await senhas()).toEqual([]);
+    await virarAdministrador(banco);
+    await entrarComo(banco, usuario.rows[0]?.sub ?? "");
+    await levarAte(banco, lojaId, osId, "em_reparo", "pronta");
+    expect(await senhas()).toEqual([{ senha: "segredo3" }]);
+    await levarAte(banco, lojaId, osId, "entregue");
+    await virarAdministrador(banco);
+    expect(await senhas()).toEqual([]);
+  }));
+
+test("a senha some também na retirada sem conserto", () =>
+  comOs(async (banco, lojaId, osId) => {
+    await banco.query("select public.corrigir_os($1, $2, p_senha => 'x')", [lojaId, osId]);
+    await levarAte(banco, lojaId, osId, "cancelada");
+    await banco.query("select public.registrar_retirada_os($1, $2)", [lojaId, osId]);
+    await virarAdministrador(banco);
+    expect((await banco.query("select from public.os_senhas")).rowCount).toBe(0);
+  }));
+
+test("IMEI, acessórios e prazo: grava limpo, busca, corrige com rastro e recusa prazo impossível", () =>
+  comOs(async (banco, lojaId, osId) => {
+    const corrigir = (campo: string, valor: string) =>
+      erroDe(banco, `select public.corrigir_os($1, $2, ${campo} => $3)`, [lojaId, osId, valor]);
+    const amanha = await emDias(banco, 1);
+    expect(await corrigir("p_numero_serie", " 35 209900 abc ")).toBeNull();
+    expect(await corrigir("p_numero_serie", "35209900ABC")).toBeNull();
+    expect(await corrigir("p_acessorios", "Carregador")).toBeNull();
+    expect(await corrigir("p_prazo", amanha)).toBeNull();
+    const { rows } = await banco.query(
+      `select numero_serie, acessorios, prazo::text, prazo_dias_restantes from public.os_lista
+        where busca like '%35209900abc%'`,
+    );
+    expect(rows).toEqual([
+      { numero_serie: "35209900ABC", acessorios: "Carregador", prazo: amanha, prazo_dias_restantes: 1 },
+    ]);
+    expect(await corrigir("p_prazo", await emDias(banco, -1))).toContain("prazo_invalido");
+    expect(await corrigir("p_prazo", await emDias(banco, 366))).toContain("prazo_invalido");
+    for (const campo of ["p_numero_serie", "p_acessorios", "p_prazo"]) expect(await corrigir(campo, "")).toBeNull();
+    const rastro = await banco.query("select campo, antes, depois from public.os_correcoes order by id");
+    expect(rastro.rows).toEqual([
+      { campo: "numero_serie", antes: null, depois: "35209900ABC" },
+      { campo: "acessorios", antes: null, depois: "Carregador" },
+      { campo: "prazo", antes: null, depois: amanha },
+      { campo: "numero_serie", antes: "35209900ABC", depois: null },
+      { campo: "acessorios", antes: "Carregador", depois: null },
+      { campo: "prazo", antes: amanha, depois: null },
+    ]);
+  }));
+
 test("repetir o pedido de abertura devolve a mesma OS, e só se for o mesmo pedido", () =>
   comOs(async (banco, lojaId) => {
     const abrir = `select numero from public.abrir_os($1, $7, $2, $3, $4, p_cliente_nome => $5,
-      p_cliente_telefone => $6, p_id => '00000000-0000-4000-8000-0000000000aa')`;
-    const pedido: unknown[] = [lojaId, "iPhone 12", "Sem som", { Liga: "funciona" }, "Maria", "81905550142", "celular"];
+      p_cliente_telefone => $6, p_id => '00000000-0000-4000-8000-0000000000aa',
+      p_numero_serie => $8, p_acessorios => $9, p_prazo => $10, p_senha => $11)`;
+    const pedido: unknown[] = [lojaId, "iPhone 12", "Sem som", { Liga: "funciona" }, "Maria", "81905550142", "celular", "35 1", "Capa", await emDias(banco, 3), "1-2-5"];
     expect((await banco.query(abrir, pedido)).rows).toEqual([{ numero: 2 }]);
     expect((await banco.query(abrir, pedido)).rows).toEqual([{ numero: 2 }]);
-    for (const [i, outro] of [[1, "Dell"], [2, "Sem imagem"], [3, {}], [4, "José"], [5, "81905550199"], [6, "tablet"]] as const) {
+    for (const [i, outro] of [[1, "Dell"], [2, "Sem imagem"], [3, {}], [4, "José"], [5, "81905550199"], [6, "tablet"],
+      [7, "352"], [8, ""], [9, await emDias(banco, 4)], [10, "1-2-3"]] as const) {
       expect(await erroDe(banco, abrir, pedido.with(i, outro))).toContain("os_ja_aberta");
     }
     const intruso = await comoIntruso(banco);

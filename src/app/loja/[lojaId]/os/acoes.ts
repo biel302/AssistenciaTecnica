@@ -9,6 +9,7 @@ import {
   type Correcao,
   corrigirOs,
   lerNumero,
+  lerSenha,
   mudarSituacao,
   registrarRetirada,
   registrarTeste,
@@ -52,6 +53,10 @@ export interface NovaOs {
   modelo: string;
   relato: string;
   testes: Record<string, ResultadoTeste>;
+  numeroSerie: string;
+  acessorios: string;
+  prazo: string;
+  senha: string;
 }
 
 export async function acaoAbrirOs(
@@ -67,6 +72,10 @@ export async function acaoAbrirOs(
   const aberta = await tentar(() => abrirOs({ ...nova, cliente }));
   if (aberta.ok || aberta.codigo !== "os_ja_aberta") return aberta;
   return { ...aberta, jaAberta: await lerNumero({ lojaId: nova.lojaId, osId: nova.id }) };
+}
+
+export async function acaoLerSenha(os: Alvo): Promise<Resultado<string | null>> {
+  return tentar(() => lerSenha(os));
 }
 
 export async function acaoMudarSituacao(

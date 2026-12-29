@@ -38,7 +38,10 @@ await banco.query(
      for n in 1..${quantidade} loop
        p := 1 + (n % 10);
        select id into os from public.abrir_os(loja, tipos[p], aparelhos[p], relatos[p], '{"Liga":"funciona"}',
-         p_cliente_nome => nomes[p], p_cliente_telefone => '8190555' || lpad((n % 10000)::text, 4, '0'));
+         p_cliente_nome => nomes[p], p_cliente_telefone => '8190555' || lpad((n % 10000)::text, 4, '0'),
+         p_numero_serie => '35' || lpad(n::text, 13, '0'), p_acessorios => case when n % 3 = 0 then 'Carregador e capinha' else '' end,
+         p_prazo => case when n % 4 = 0 then '' else ((now() at time zone 'America/Recife')::date + 1 + n % 6)::text end,
+         p_senha => case when n % 2 = 0 then '1-2-5-8' else '' end);
        perform public.adicionar_item_os(loja, os, 'servico', 'Mão de obra', 9000);
        perform public.adicionar_item_os(loja, os, 'peca', 'Peça de reposição', 8900 + n);
        caminho := case
@@ -61,6 +64,7 @@ await banco.query(
      retirado_em = case when o.retirado_em is null then null else least(now(), now() - t.recuo + t.permanencia * interval '1 day') end
    from t where t.id = o.id`,
 );
+await banco.query("update public.ordens_servico set prazo = (aberta_em at time zone 'America/Recife')::date + 1 + numero % 6 where prazo is not null");
 await banco.query("update public.os_historico h set em = o.aberta_em from public.ordens_servico o where o.id = h.os_id");
 await banco.query("commit");
 await banco.query("analyze");

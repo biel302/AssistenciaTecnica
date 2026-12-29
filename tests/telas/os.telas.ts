@@ -35,6 +35,7 @@ test("da abertura à entrega", async ({ page, isMobile }) => {
   await page.getByRole("button", { name: "Notebook" }).click();
   await page.getByLabel("Marca e modelo").fill("Aspire 5");
   await page.getByLabel("O que o cliente relatou").fill("Desliga sozinho.");
+  await page.getByLabel("Acessórios deixados").fill("Carregador.");
   await page.getByRole("group", { name: "Bateria" }).getByRole("button", { name: "Defeito" }).click();
   const foto = await page.screenshot();
   await page.getByLabel("Tirar ou escolher fotos").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: foto });
@@ -60,7 +61,7 @@ test("da abertura à entrega", async ({ page, isMobile }) => {
 
   await page.getByRole("button", { name: "Marcar como pronta" }).click();
   await page.getByRole("button", { name: "Entregar ao cliente" }).click();
-  await expect(page.getByText(/Valor a cobrar: R\$\s1\.310,50.*saída está sem nenhum teste/)).toBeVisible();
+  await expect(page.getByText(/Valor a cobrar: R\$\s1\.310,50.*Devolva também: Carregador\. O checklist de saída está sem nenhum teste/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Entregar ao cliente" })).toBeFocused();
   await page.getByRole("button", { name: "Saída" }).click();
@@ -390,4 +391,50 @@ test("resposta perdida com fotos: Ver OS oferece mandar as fotos para ela", asyn
   ]);
   await expect(page.getByRole("heading", { name: /^OS \d+: Positivo$/ })).toBeVisible();
   await expect(page.locator(".fotos").getByAltText("Foto 1 do aparelho")).toBeVisible();
+});
+
+test("IMEI, prazo e senha: anota na abertura, mostra só quando pedido e corrige", async ({ page }) => {
+  await entrar(page);
+  await page.getByRole("link", { name: "Nova OS" }).click();
+  const serie = `35${Date.now()}`;
+  const dia = (soma: number) => {
+    const data = new Date(Date.now() + soma * 86_400_000);
+    return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Recife" }).format(data);
+  };
+  await page.getByLabel("Cliente", { exact: true }).fill("Dona do Aparelho");
+  await page.getByLabel("Marca e modelo").fill("Moto");
+  await page.getByLabel("IMEI ou número de série").fill(serie);
+  await page.getByLabel("O que o cliente relatou").fill("Tela.");
+  await page.getByLabel("Prazo combinado").fill(dia(-1));
+  await page.getByLabel("Senha do aparelho").fill("segredo-7");
+  await page.getByRole("button", { name: "Abrir OS" }).click();
+  await expect(page.getByText("Este dia já passou.")).toBeVisible();
+  await expect(page.getByLabel("Prazo combinado")).toBeFocused();
+  await page.getByLabel("Prazo combinado").fill(dia(2));
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("segredo-7");
+  await page.getByRole("button", { name: "Abrir OS" }).click();
+  await expect(page.getByRole("heading", { name: /^OS \d+: Moto$/ })).toBeVisible();
+  const [, mes, diaDoMes] = dia(2).split("-");
+  await expect(page.getByText(`Prazo: ${diaDoMes}/${mes}`)).toBeVisible();
+
+  // A página não traz a senha: ela só chega quando alguém pede.
+  await page.reload();
+  expect(await page.content()).not.toContain("segredo-7");
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(page.getByText("segredo-7")).toBeVisible();
+  await page.getByRole("button", { name: "Trocar senha" }).click();
+  await page.getByLabel("Nova senha").fill("outra-8");
+  await page.getByRole("button", { name: "Salvar senha" }).click();
+  await expect(page.getByText("Senha do aparelho: alterada")).toBeVisible();
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(page.getByText("outra-8")).toBeVisible();
+
+  await page.getByRole("button", { name: "Corrigir dados" }).click();
+  await page.getByLabel("Prazo combinado").fill(dia(3));
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Prazo: corrigido")).toBeVisible();
+
+  await page.getByRole("link", { name: "Ordens de serviço" }).last().click();
+  await page.getByLabel("Buscar").fill(serie);
+  await expect(page.getByRole("row", { name: /Dona do Aparelho/ })).toHaveCount(1);
 });

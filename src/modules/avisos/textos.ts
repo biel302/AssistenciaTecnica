@@ -23,6 +23,7 @@ export const AVISOS: Record<string, string> = {
   item_fora_do_checklist: "Este item não faz parte do checklist deste aparelho.",
   os_ja_aberta:
     "A tentativa anterior já tinha sido gravada, com os dados de antes.",
+  prazo_invalido: "O prazo precisa ficar entre a abertura da OS e um ano depois dela.",
   ja_tem_loja: "Você já participa de uma loja.",
   item_nao_encontrado: "Este item já foi removido.",
 };

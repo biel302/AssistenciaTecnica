@@ -22,6 +22,10 @@ type LinhaDaLista = { [C in keyof typeof COLUNAS]: Exclude<LinhaDaView[C], null>
   retirado_em: string | null;
   garantia_ate: string | null;
   garantia_dias_restantes: number | null;
+  numero_serie: string | null;
+  acessorios: string | null;
+  prazo: string | null;
+  prazo_dias_restantes: number | null;
 };
 
 const COLUNAS = {
@@ -36,7 +40,7 @@ const COLUNAS = {
 } as const;
 
 const SELECAO =
-  "id, numero, situacao, tipo_aparelho, modelo, relato, dias_na_loja, cliente_nome, cliente_telefone, retirado_em, garantia_ate, garantia_dias_restantes";
+  "id, numero, situacao, tipo_aparelho, modelo, relato, dias_na_loja, cliente_nome, cliente_telefone, retirado_em, garantia_ate, garantia_dias_restantes, numero_serie, acessorios, prazo, prazo_dias_restantes";
 
 export interface ResumoDaOs {
   id: string;
@@ -50,6 +54,11 @@ export interface ResumoDaOs {
   diasNaLoja: number;
   naLoja: boolean;
   garantia: { ate: string; diasRestantes: number } | null;
+  /** IMEI ou número de série. */
+  numeroSerie: string | null;
+  acessorios: string | null;
+  /** O dia prometido ao cliente; dias negativos: já passou. */
+  prazo: { dia: string; diasRestantes: number } | null;
 }
 
 /** O Postgres não informa que colunas de view são obrigatórias; aqui se confere uma vez. */
@@ -73,6 +82,12 @@ function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "aberta_em" | "c
       l.garantia_ate === null || l.garantia_dias_restantes === null
         ? null
         : { ate: l.garantia_ate, diasRestantes: l.garantia_dias_restantes },
+    numeroSerie: l.numero_serie,
+    acessorios: l.acessorios,
+    prazo:
+      l.prazo === null || l.prazo_dias_restantes === null
+        ? null
+        : { dia: l.prazo, diasRestantes: l.prazo_dias_restantes },
   };
 }
 
@@ -136,7 +151,7 @@ export async function lerOs(lojaId: string, numero: number) {
   if (!data) return null;
   const os = resumir(data);
 
-  const [itens, checklist, historico, transicoes, fotos] = await Promise.all([
+  const [itens, checklist, historico, transicoes, fotos, senha] = await Promise.all([
     banco
       .from("os_itens")
       .select("id, tipo, descricao, valor_centavos")
@@ -161,6 +176,8 @@ export async function lerOs(lojaId: string, numero: number) {
       .throwOnError(),
     banco.from("os_transicoes").select("para, exige_motivo").eq("de", os.situacao).throwOnError(),
     lerFotos(lojaId, os.id),
+    // Só se existe: a senha em si vem por lerSenha, quando a pessoa pede.
+    banco.from("os_senhas").select("os_id").eq("loja_id", lojaId).eq("os_id", os.id).throwOnError(),
   ]);
 
   return {
@@ -182,6 +199,7 @@ export async function lerOs(lojaId: string, numero: number) {
     podeRetirarSemConserto:
       os.naLoja && ["nao_aprovada", "sem_solucao", "cancelada"].includes(os.situacao),
     fotos,
+    temSenha: senha.data.length > 0,
   };
 }
 export type OsCompleta = NonNullable<Awaited<ReturnType<typeof lerOs>>>;
@@ -264,6 +282,19 @@ export async function lerNumero(os: Alvo): Promise<number> {
   return data.numero;
 }
 
+/** Null depois da retirada: o banco apaga a senha quando o aparelho sai. */
+export async function lerSenha(os: Alvo): Promise<string | null> {
+  const banco = await bancoDaSessao();
+  const { data } = await banco
+    .from("os_senhas")
+    .select("senha")
+    .eq("loja_id", os.lojaId)
+    .eq("os_id", os.osId)
+    .maybeSingle()
+    .throwOnError();
+  return data?.senha ?? null;
+}
+
 /** Abre a OS com cliente e checklist de uma vez: ou grava tudo, ou nada. */
 export async function abrirOs(os: {
   /** Criado pela tela: repetir o mesmo pedido devolve a mesma OS. */
@@ -274,6 +305,10 @@ export async function abrirOs(os: {
   modelo: string;
   relato: string;
   testes: Record<string, ResultadoTeste>;
+  numeroSerie: string;
+  acessorios: string;
+  prazo: string;
+  senha: string;
 }): Promise<{ id: string; numero: number }> {
   const banco = await bancoDaSessao();
   const cliente =
@@ -288,6 +323,10 @@ export async function abrirOs(os: {
       p_modelo: os.modelo,
       p_relato: os.relato,
       p_testes: os.testes,
+      p_numero_serie: os.numeroSerie,
+      p_acessorios: os.acessorios,
+      p_prazo: os.prazo,
+      p_senha: os.senha,
       ...cliente,
     })
     .single()
@@ -324,12 +363,17 @@ export interface Correcao {
   modelo?: string;
   relato?: string;
   clienteNome?: string;
-  /** Vazio apaga o telefone. */
+  // Vazio apaga estes:
   clienteTelefone?: string;
+  numeroSerie?: string;
+  acessorios?: string;
+  prazo?: string;
+  senha?: string;
 }
 
 /**
  * Corrige só os campos informados e guarda o valor anterior no histórico.
+ * Da senha, o histórico guarda só quem mudou e quando.
  * O nome e o telefone valem para as OS do cliente que ainda estão na loja.
  */
 export async function corrigirOs(os: Alvo, dados: Correcao): Promise<void> {
@@ -342,6 +386,10 @@ export async function corrigirOs(os: Alvo, dados: Correcao): Promise<void> {
       ...(dados.relato === undefined ? {} : { p_relato: dados.relato }),
       ...(dados.clienteNome === undefined ? {} : { p_cliente_nome: dados.clienteNome }),
       ...(dados.clienteTelefone === undefined ? {} : { p_cliente_telefone: dados.clienteTelefone }),
+      ...(dados.numeroSerie === undefined ? {} : { p_numero_serie: dados.numeroSerie }),
+      ...(dados.acessorios === undefined ? {} : { p_acessorios: dados.acessorios }),
+      ...(dados.prazo === undefined ? {} : { p_prazo: dados.prazo }),
+      ...(dados.senha === undefined ? {} : { p_senha: dados.senha }),
     })
     .throwOnError();
 }

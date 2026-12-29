@@ -255,6 +255,7 @@ export type Database = {
         Row: {
           aberta_em: string
           aberta_por: string
+          acessorios: string | null
           cliente_id: string
           cliente_nome_na_retirada: string | null
           garantia_ate: string | null
@@ -264,6 +265,8 @@ export type Database = {
           modelo: string
           motivo_situacao: string | null
           numero: number
+          numero_serie: string | null
+          prazo: string | null
           relato: string
           retirado_em: string | null
           situacao: Database["public"]["Enums"]["situacao_os"]
@@ -273,6 +276,7 @@ export type Database = {
         Insert: {
           aberta_em?: string
           aberta_por?: string
+          acessorios?: string | null
           cliente_id: string
           cliente_nome_na_retirada?: string | null
           garantia_ate?: never
@@ -282,6 +286,8 @@ export type Database = {
           modelo: string
           motivo_situacao?: string | null
           numero: number
+          numero_serie?: string | null
+          prazo?: string | null
           relato: string
           retirado_em?: string | null
           situacao?: Database["public"]["Enums"]["situacao_os"]
@@ -290,6 +296,7 @@ export type Database = {
         Update: {
           aberta_em?: string
           aberta_por?: string
+          acessorios?: string | null
           cliente_id?: string
           cliente_nome_na_retirada?: string | null
           garantia_ate?: never
@@ -299,6 +306,8 @@ export type Database = {
           modelo?: string
           motivo_situacao?: string | null
           numero?: number
+          numero_serie?: string | null
+          prazo?: string | null
           relato?: string
           retirado_em?: string | null
           situacao?: Database["public"]["Enums"]["situacao_os"]
@@ -531,6 +540,40 @@ export type Database = {
           },
         ]
       }
+      os_senhas: {
+        Row: {
+          loja_id: string
+          os_id: string
+          senha: string
+        }
+        ComputedFields: never
+        Insert: {
+          loja_id: string
+          os_id: string
+          senha: string
+        }
+        Update: {
+          loja_id?: string
+          os_id?: string
+          senha?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_senhas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: true
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_senhas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: true
+            referencedRelation: "os_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+        ]
+      }
       os_transicoes: {
         Row: {
           de: Database["public"]["Enums"]["situacao_os"]
@@ -644,6 +687,7 @@ export type Database = {
       os_lista: {
         Row: {
           aberta_em: string | null
+          acessorios: string | null
           busca: string | null
           cliente_id: string | null
           cliente_nome: string | null
@@ -656,6 +700,9 @@ export type Database = {
           modelo: string | null
           motivo_situacao: string | null
           numero: number | null
+          numero_serie: string | null
+          prazo: string | null
+          prazo_dias_restantes: number | null
           relato: string | null
           retirado_em: string | null
           situacao: Database["public"]["Enums"]["situacao_os"] | null
@@ -680,13 +727,17 @@ export type Database = {
       }
       abrir_os: {
         Args: {
+          p_acessorios?: string
           p_cliente_id?: string
           p_cliente_nome?: string
           p_cliente_telefone?: string
           p_id?: string
           p_loja_id: string
           p_modelo: string
+          p_numero_serie?: string
+          p_prazo?: string
           p_relato: string
+          p_senha?: string
           p_testes?: Json
           p_tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
         }
@@ -707,12 +758,16 @@ export type Database = {
       }
       corrigir_os: {
         Args: {
+          p_acessorios?: string
           p_cliente_nome?: string
           p_cliente_telefone?: string
           p_loja_id: string
           p_modelo?: string
+          p_numero_serie?: string
           p_os_id: string
+          p_prazo?: string
           p_relato?: string
+          p_senha?: string
         }
         Returns: undefined
       }

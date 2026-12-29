@@ -9,7 +9,7 @@ import { CampoDeBusca } from "./campo-de-busca";
 import { Filtros } from "./filtros";
 import { emDias, tempoNaLoja } from "./nomes";
 import { LembrarLista } from "./voltar-para-lista";
-import { Situacao, textoDaGarantia } from "./situacao";
+import { Situacao, textoDaGarantia, textoDoPrazo } from "./situacao";
 
 export const metadata: Metadata = { title: "Ordens de serviço" };
 
@@ -81,6 +81,7 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
             {ordens.map((os) => {
               const demorando = os.naLoja && os.diasNaLoja > DIAS_PARA_DEMORAR;
               const garantia = textoDaGarantia(os);
+              const prazo = textoDoPrazo(os);
               return (
                 <tr key={os.id} role="row">
                   <th role="rowheader">
@@ -101,9 +102,12 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
                   <td role="cell" className="c-situacao">
                     <Situacao situacao={os.situacao} />
                   </td>
-                  <td role="cell" className={demorando ? "c-dias demorando" : "c-dias"}>
-                    {os.naLoja ? (os.diasNaLoja === 0 ? "Chegou hoje" : emDias(os.diasNaLoja)) : "Já saiu"}
-                    {demorando && <div>demorando</div>}
+                  <td role="cell" className="c-dias">
+                    <div className={demorando ? "demorando" : undefined}>
+                      {os.naLoja ? (os.diasNaLoja === 0 ? "Chegou hoje" : emDias(os.diasNaLoja)) : "Já saiu"}
+                      {demorando && <div>demorando</div>}
+                    </div>
+                    {prazo && <div className={prazo.atrasado ? "demorando" : "nota"}>{prazo.texto}</div>}
                     {!os.naLoja && <div className="nota">{tempoNaLoja(os.diasNaLoja)}</div>}
                   </td>
                   <td role="cell" className="c-garantia">

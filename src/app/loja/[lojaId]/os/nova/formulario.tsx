@@ -11,7 +11,7 @@ import { Checklist, testados } from "../checklist";
 import { EscolherFotos } from "../escolher-fotos";
 import { Foto } from "../foto";
 import { type FotoPronta, prepararFotos } from "../fotos";
-import { TELEFONE_INVALIDO, TIPOS } from "../nomes";
+import { DICA_DA_SENHA, hoje, TELEFONE_INVALIDO, TIPOS } from "../nomes";
 import { EscolherCliente } from "./escolher-cliente";
 import { enviarFotos } from "../../fotos/fila";
 import { esquecerLista } from "../voltar-para-lista";
@@ -22,7 +22,7 @@ interface Props {
   modelos: Record<TipoAparelho, string[]>;
 }
 
-type CampoComErro = "cliente" | "telefone" | "modelo" | "relato";
+type CampoComErro = "cliente" | "telefone" | "modelo" | "relato" | "prazo";
 
 const novo = (): Rascunho => ({
   id: crypto.randomUUID(),
@@ -30,6 +30,9 @@ const novo = (): Rascunho => ({
   tipo: "celular",
   modelo: "",
   relato: "",
+  numeroSerie: "",
+  acessorios: "",
+  prazo: "",
   testes: {},
 });
 
@@ -53,7 +56,7 @@ export function FormularioNovaOs(props: Props) {
     <Formulario
       key={vez === 0 && guardado ? "rascunho" : vez}
       {...props}
-      ler={ler}
+      lerGuardado={ler}
       guardado={vez === 0 ? guardado : null}
       recomecou={vez > 0}
       aoRecomecar={() => {
@@ -64,7 +67,7 @@ export function FormularioNovaOs(props: Props) {
   );
 }
 
-function faltas({ cliente, modelo, relato }: Rascunho): Partial<Record<CampoComErro, string>> {
+function faltas({ cliente, modelo, relato, prazo }: Rascunho): Partial<Record<CampoComErro, string>> {
   return {
     ...(cliente.tipo === "novo" && !/\p{L}/u.test(cliente.nome) && { cliente: "Informe o nome do cliente." }),
     ...(cliente.tipo === "novo" &&
@@ -72,14 +75,17 @@ function faltas({ cliente, modelo, relato }: Rascunho): Partial<Record<CampoComE
       !lerTelefone(cliente.telefone) && { telefone: TELEFONE_INVALIDO }),
     ...(!modelo.trim() && { modelo: "Informe a marca e o modelo." }),
     ...(!relato.trim() && { relato: "Informe o que o cliente relatou." }),
+    ...(prazo && prazo < hoje() && { prazo: "Este dia já passou." }),
   };
 }
 
-function Formulario({ lojaId, modelos, ler, guardado, recomecou, aoRecomecar }: Props & { ler: () => Rascunho | null; guardado: Rascunho | null; recomecou: boolean; aoRecomecar: () => void }) {
+function Formulario({ lojaId, modelos, lerGuardado, guardado, recomecou, aoRecomecar }: Props & { lerGuardado: () => Rascunho | null; guardado: Rascunho | null; recomecou: boolean; aoRecomecar: () => void }) {
   const router = useRouter();
   const [dados, setDados] = useState(() => guardado ?? novo());
   const [recuperado, setRecuperado] = useState(guardado !== null);
   const [fotos, setFotos] = useState<(FotoPronta & { previa: string })[]>([]);
+  // Fora do rascunho, que fica guardado no navegador.
+  const [senha, setSenha] = useState("");
   const [conferir, setConferir] = useState(false);
   const [aviso, setAviso] = useState("");
   /** A OS que uma tentativa sem resposta já tinha gravado, com dados diferentes destes. */
@@ -89,7 +95,7 @@ function Formulario({ lojaId, modelos, ler, guardado, recomecou, aoRecomecar }: 
   const verOs = useRef<HTMLAnchorElement>(null);
   useEffect(() => { if (jaAberta !== null) verOs.current?.focus(); }, [jaAberta]);
 
-  const { cliente, tipo, modelo, relato } = dados;
+  const { cliente, tipo, modelo, relato, numeroSerie, acessorios, prazo } = dados;
   const erros = conferir ? faltas(dados) : {};
   const testes = modelos[tipo].map((item) => ({
     item,
@@ -108,13 +114,22 @@ function Formulario({ lojaId, modelos, ler, guardado, recomecou, aoRecomecar }: 
   const adotarDigitado = useEffectEvent(() => {
     if (!formulario.current) return;
     const campos = new FormData(formulario.current);
-    const [nome = "", telefone = "", modelo = "", relato = ""] = ["cliente", "telefone", "modelo", "relato"].map((c) => {
-      const valor = campos.get(c);
+    const ler = (campo: string) => {
+      const valor = campos.get(campo);
       return typeof valor === "string" ? valor : "";
-    });
+    };
+    if (ler("senha")) setSenha(ler("senha"));
+    const cliente = { tipo: "novo", nome: ler("cliente"), telefone: ler("telefone") } as const;
+    const textos = {
+      modelo: ler("modelo"),
+      relato: ler("relato"),
+      numeroSerie: ler("numeroSerie"),
+      acessorios: ler("acessorios"),
+      prazo: ler("prazo"),
+    };
     // Um rascunho guardado vale mais do que as primeiras letras digitadas agora.
-    if (ler() === null && (nome || telefone || modelo || relato)) {
-      mudar({ cliente: { tipo: "novo", nome, telefone }, modelo, relato });
+    if (lerGuardado() === null && [cliente.nome, cliente.telefone, ...Object.values(textos)].some(Boolean)) {
+      mudar({ cliente, ...textos });
     }
   });
   useEffect(() => { adotarDigitado(); }, []);
@@ -155,6 +170,10 @@ function Formulario({ lojaId, modelos, ler, guardado, recomecou, aoRecomecar }: 
           tipoAparelho: tipo,
           modelo,
           relato,
+          numeroSerie,
+          acessorios,
+          prazo,
+          senha,
           testes: dados.testes[tipo] ?? {},
         });
         if (!aberta.ok) {
@@ -184,7 +203,7 @@ function Formulario({ lojaId, modelos, ler, guardado, recomecou, aoRecomecar }: 
     >
       {recuperado && (
         <div role="status" className="recuperado">
-          <span>Recuperamos o que você tinha digitado. Se havia fotos, escolha de novo.</span>
+          <span>Recuperamos o que você tinha digitado. Se havia fotos ou senha do aparelho, informe de novo.</span>
           <button type="button" className="botao pequeno" onClick={aoRecomecar}>Começar do zero</button>
           <button type="button" className="botao pequeno liso" onClick={() => { setRecuperado(false); }}>Continuar</button>
         </div>
@@ -213,9 +232,29 @@ function Formulario({ lojaId, modelos, ler, guardado, recomecou, aoRecomecar }: 
               <input {...atributos} name="modelo" value={modelo} maxLength={120} autoComplete="off" onChange={(e) => { mudar({ modelo: e.target.value }); }} />
             )}
           </Campo>
+          <Campo rotulo="IMEI ou número de série">
+            {(atributos) => (
+              <input {...atributos} name="numeroSerie" value={numeroSerie} maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => { mudar({ numeroSerie: e.target.value }); }} />
+            )}
+          </Campo>
           <Campo rotulo="O que o cliente relatou" erro={erros.relato}>
             {(atributos) => (
               <textarea {...atributos} name="relato" rows={3} value={relato} maxLength={2000} onChange={(e) => { mudar({ relato: e.target.value }); }} />
+            )}
+          </Campo>
+          <Campo rotulo="Acessórios deixados">
+            {(atributos) => (
+              <input {...atributos} name="acessorios" value={acessorios} maxLength={500} autoComplete="off" placeholder="Carregador, capinha, chip" onChange={(e) => { mudar({ acessorios: e.target.value }); }} />
+            )}
+          </Campo>
+          <Campo rotulo="Prazo combinado" erro={erros.prazo}>
+            {(atributos) => (
+              <input {...atributos} name="prazo" type="date" value={prazo} onChange={(e) => { mudar({ prazo: e.target.value }); }} />
+            )}
+          </Campo>
+          <Campo rotulo="Senha do aparelho" dica={DICA_DA_SENHA}>
+            {(atributos) => (
+              <input {...atributos} name="senha" value={senha} maxLength={100} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => { setSenha(e.target.value); }} />
             )}
           </Campo>
           <div>
