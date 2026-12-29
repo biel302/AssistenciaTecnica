@@ -4,7 +4,7 @@ import { lerCaixa, listarCaixasFechados } from "@/modules/caixa";
 import { escreverReais } from "@/modules/dinheiro";
 import { diaDoMomento, escreverMomento, hoje } from "../os/nomes";
 import { AbrirCaixa } from "./abrir";
-import { escreverDiferenca } from "./diferenca";
+import { escreverResultado } from "./diferenca";
 import { FecharCaixa } from "./fechar";
 import { Lancar } from "./lancar";
 import { Movimento } from "./movimento";
@@ -66,7 +66,7 @@ export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId
                     </div>
                   </div>
                   {c.diferenca !== null && (
-                    <div className={c.diferenca === 0 ? "valor" : "valor demorando"}>{escreverDiferenca(c.diferenca)}</div>
+                    <div className={c.confere ? "valor" : "valor demorando"}>{escreverResultado({ diferenca: c.diferenca, confere: c.confere })}</div>
                   )}
                 </div>
               </li>

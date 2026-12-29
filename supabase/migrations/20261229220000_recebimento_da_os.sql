@@ -137,7 +137,10 @@ create view public.caixas_lista with (security_invoker = true) as
   select c.id, c.loja_id, c.aberto_em, c.fechado_em,
     a.nome as aberto_por_nome, f.nome as fechado_por_nome,
     (select sum(diferenca_centavos)::bigint from public.conferencia_do_caixa k
-      where k.loja_id = c.loja_id and k.caixa_id = c.id) as diferenca_centavos
+      where k.loja_id = c.loja_id and k.caixa_id = c.id) as diferenca_centavos,
+    -- Falta em uma forma e sobra em outra podem somar zero sem que o caixa confira.
+    (select bool_and(diferenca_centavos = 0) from public.conferencia_do_caixa k
+      where k.loja_id = c.loja_id and k.caixa_id = c.id) as confere
   from public.caixas c
   left join public.membros a on a.loja_id = c.loja_id and a.usuario_id = c.aberto_por
   left join public.membros f on f.loja_id = c.loja_id and f.usuario_id = c.fechado_por;

@@ -26,6 +26,8 @@ export interface CaixaResumido {
   fechadoPor: string | null;
   /** Contado menos esperado; null enquanto está aberto. */
   diferenca: Centavos | null;
+  /** Toda forma bateu. Diferença zero não basta: falta em uma e sobra em outra se anulam. */
+  confere: boolean;
 }
 
 export interface Caixa extends CaixaResumido {
@@ -60,6 +62,7 @@ function resumirCaixa(c: Database["public"]["Views"]["caixas_lista"]["Row"]): Ca
     fechadoEm: c.fechado_em,
     fechadoPor: c.fechado_por_nome,
     diferenca: c.diferenca_centavos === null ? null : centavos(c.diferenca_centavos),
+    confere: c.confere === true,
   };
 }
 

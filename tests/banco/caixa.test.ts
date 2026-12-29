@@ -37,6 +37,15 @@ test("o fechamento compara o contado com a soma dos lançamentos", () =>
     ]);
   }));
 
+test("falta em uma forma e sobra em outra não contam como caixa conferido", () =>
+  comCaixaAberto(async (banco, lojaId) => {
+    const ultimo = async () =>
+      (await banco.query<{ confere: boolean | null }>("select diferenca_centavos, confere from public.caixas_lista order by aberto_em desc, fechado_em nulls first limit 1")).rows;
+    expect(await ultimo()).toEqual([{ diferenca_centavos: null, confere: null }]);
+    await banco.query("select public.fechar_caixa($1, $2)", [lojaId, contado(9500)]);
+    expect(await ultimo()).toEqual([{ diferenca_centavos: 0, confere: false }]);
+  }));
+
 test("lançamento registra quem fez", () =>
   comCaixaAberto(async (banco) => {
     const { rows } = await banco.query("select from public.lancamentos where criado_por = auth.uid()");

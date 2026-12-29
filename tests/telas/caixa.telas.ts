@@ -86,3 +86,23 @@ test("sem resposta do servidor, tentar de novo não lança duas vezes", async ({
   await expect(page.getByRole("listitem").filter({ hasText: motivo })).toHaveCount(1);
   expect(perdidas).toBe(1);
 });
+
+test("falta no dinheiro e sobra no Pix não aparecem como caixa conferido", async ({ page }) => {
+  await entrar(page);
+  await page.getByRole("link", { name: "Caixa", exact: true }).click();
+  await fechar(page, "0");
+  await page.getByRole("link", { name: "Caixa", exact: true }).first().click();
+  await page.getByLabel("Dinheiro na gaveta agora (R$)").fill("50");
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
+  await page.getByRole("button", { name: "Fechar caixa" }).click();
+  await page.getByLabel("Dinheiro (R$)").fill("45");
+  await page.getByLabel("Pix (R$)").fill("5");
+  await page.getByRole("button", { name: "Confirmar fechamento" }).click();
+  await expect(page.getByText("Formas trocadas.")).toBeVisible();
+  // Deixa aberto para os outros testes.
+  await page.getByRole("link", { name: "Caixa", exact: true }).first().click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Formas trocadas" }).first()).toBeVisible();
+  await page.getByLabel("Dinheiro na gaveta agora (R$)").fill("50");
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
+  await expect(saldo(page)).toBeVisible();
+});

@@ -6,7 +6,7 @@ import { Icone } from "@/app/_ui/icone";
 import { lerCaixa, temCaixaAberto } from "@/modules/caixa";
 import { centavos, escreverReais } from "@/modules/dinheiro";
 import { escreverMomento } from "../../os/nomes";
-import { escreverDiferenca } from "../diferenca";
+import { escreverDiferenca, escreverResultado } from "../diferenca";
 import { Movimento } from "../movimento";
 import { NOMES_DAS_FORMAS } from "../nomes";
 
@@ -25,7 +25,7 @@ export default async function CaixaFechado({ params }: PageProps<"/loja/[lojaId]
         {caixa.fechadoEm
           ? `Fechado em ${escreverMomento(caixa.fechadoEm)}${caixa.fechadoPor ? ` por ${caixa.fechadoPor}` : ""}.`
           : "Ainda aberto."}
-        {caixa.diferenca !== null && <> <strong className={caixa.diferenca === 0 ? undefined : "demorando"}>{escreverDiferenca(caixa.diferenca)}.</strong></>}
+        {caixa.diferenca !== null && <> <strong className={caixa.confere ? undefined : "demorando"}>{escreverResultado({ diferenca: caixa.diferenca, confere: caixa.confere })}.</strong></>}
       </p>
       <section style={{ marginTop: 28, maxWidth: 720 }}>
         <h2>Conferência</h2>

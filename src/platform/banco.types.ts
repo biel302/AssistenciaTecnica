@@ -646,6 +646,7 @@ export type Database = {
         Row: {
           aberto_em: string | null
           aberto_por_nome: string | null
+          confere: boolean | null
           diferenca_centavos: number | null
           fechado_em: string | null
           fechado_por_nome: string | null
