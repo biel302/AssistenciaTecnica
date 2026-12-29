@@ -45,6 +45,64 @@ export type Database = {
           },
         ]
       }
+      checklist_itens: {
+        Row: {
+          item: string
+          ordem: number
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        ComputedFields: never
+        Insert: {
+          item: string
+          ordem: number
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        Update: {
+          item?: string
+          ordem?: number
+          tipo_aparelho?: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        Relationships: []
+      }
+      clientes: {
+        Row: {
+          cpf_cnpj: string | null
+          criado_em: string
+          email: string | null
+          id: string
+          loja_id: string
+          nome: string
+          telefone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cpf_cnpj?: string | null
+          criado_em?: string
+          email?: string | null
+          id?: string
+          loja_id: string
+          nome: string
+          telefone?: string | null
+        }
+        Update: {
+          cpf_cnpj?: string | null
+          criado_em?: string
+          email?: string | null
+          id?: string
+          loja_id?: string
+          nome?: string
+          telefone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clientes_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contagens: {
         Row: {
           caixa_id: string
@@ -149,17 +207,20 @@ export type Database = {
           criada_em: string
           id: string
           nome: string
+          ultimo_numero_os: number
         }
         ComputedFields: never
         Insert: {
           criada_em?: string
           id?: string
           nome: string
+          ultimo_numero_os?: number
         }
         Update: {
           criada_em?: string
           id?: string
           nome?: string
+          ultimo_numero_os?: number
         }
         Relationships: []
       }
@@ -187,6 +248,188 @@ export type Database = {
           },
         ]
       }
+      ordens_servico: {
+        Row: {
+          aberta_em: string
+          aberta_por: string
+          cliente_id: string
+          garantia_ate: string | null
+          garantia_dias: number
+          id: string
+          loja_id: string
+          modelo: string
+          motivo_situacao: string | null
+          numero: number
+          relato: string
+          retirado_em: string | null
+          situacao: Database["public"]["Enums"]["situacao_os"]
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        ComputedFields: never
+        Insert: {
+          aberta_em?: string
+          aberta_por?: string
+          cliente_id: string
+          garantia_ate?: never
+          garantia_dias?: number
+          id?: string
+          loja_id: string
+          modelo: string
+          motivo_situacao?: string | null
+          numero: number
+          relato: string
+          retirado_em?: string | null
+          situacao?: Database["public"]["Enums"]["situacao_os"]
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        Update: {
+          aberta_em?: string
+          aberta_por?: string
+          cliente_id?: string
+          garantia_ate?: never
+          garantia_dias?: number
+          id?: string
+          loja_id?: string
+          modelo?: string
+          motivo_situacao?: string | null
+          numero?: number
+          relato?: string
+          retirado_em?: string | null
+          situacao?: Database["public"]["Enums"]["situacao_os"]
+          tipo_aparelho?: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ordens_servico_loja_id_cliente_id_fkey"
+            columns: ["loja_id", "cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "ordens_servico_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      os_checklist: {
+        Row: {
+          item: string
+          loja_id: string
+          momento: Database["public"]["Enums"]["momento_checklist"]
+          os_id: string
+          resultado: Database["public"]["Enums"]["resultado_teste"]
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        ComputedFields: never
+        Insert: {
+          item: string
+          loja_id: string
+          momento: Database["public"]["Enums"]["momento_checklist"]
+          os_id: string
+          resultado?: Database["public"]["Enums"]["resultado_teste"]
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        Update: {
+          item?: string
+          loja_id?: string
+          momento?: Database["public"]["Enums"]["momento_checklist"]
+          os_id?: string
+          resultado?: Database["public"]["Enums"]["resultado_teste"]
+          tipo_aparelho?: Database["public"]["Enums"]["tipo_aparelho"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_checklist_loja_id_os_id_tipo_aparelho_fkey"
+            columns: ["loja_id", "os_id", "tipo_aparelho"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id", "tipo_aparelho"]
+          },
+          {
+            foreignKeyName: "os_checklist_loja_id_os_id_tipo_aparelho_fkey"
+            columns: ["loja_id", "os_id", "tipo_aparelho"]
+            isOneToOne: false
+            referencedRelation: "os_lista"
+            referencedColumns: ["loja_id", "id", "tipo_aparelho"]
+          },
+          {
+            foreignKeyName: "os_checklist_tipo_aparelho_item_fkey"
+            columns: ["tipo_aparelho", "item"]
+            isOneToOne: false
+            referencedRelation: "checklist_itens"
+            referencedColumns: ["tipo_aparelho", "item"]
+          },
+        ]
+      }
+      os_historico: {
+        Row: {
+          em: string
+          id: number
+          loja_id: string
+          motivo: string | null
+          os_id: string
+          por: string | null
+          situacao: Database["public"]["Enums"]["situacao_os"]
+        }
+        ComputedFields: never
+        Insert: {
+          em?: string
+          id?: never
+          loja_id: string
+          motivo?: string | null
+          os_id: string
+          por?: string | null
+          situacao: Database["public"]["Enums"]["situacao_os"]
+        }
+        Update: {
+          em?: string
+          id?: never
+          loja_id?: string
+          motivo?: string | null
+          os_id?: string
+          por?: string | null
+          situacao?: Database["public"]["Enums"]["situacao_os"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_historico_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_historico_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+        ]
+      }
+      os_transicoes: {
+        Row: {
+          de: Database["public"]["Enums"]["situacao_os"]
+          exige_motivo: boolean
+          para: Database["public"]["Enums"]["situacao_os"]
+        }
+        ComputedFields: never
+        Insert: {
+          de: Database["public"]["Enums"]["situacao_os"]
+          exige_motivo: boolean
+          para: Database["public"]["Enums"]["situacao_os"]
+        }
+        Update: {
+          de?: Database["public"]["Enums"]["situacao_os"]
+          exige_motivo?: boolean
+          para?: Database["public"]["Enums"]["situacao_os"]
+        }
+        Relationships: []
+      }
     }
     Views: {
       conferencia_do_caixa: {
@@ -209,10 +452,48 @@ export type Database = {
           },
         ]
       }
+      os_lista: {
+        Row: {
+          aberta_em: string | null
+          cliente_id: string | null
+          cliente_nome: string | null
+          cliente_telefone: string | null
+          dias_na_loja: number | null
+          garantia_ate: string | null
+          id: string | null
+          loja_id: string | null
+          modelo: string | null
+          motivo_situacao: string | null
+          numero: number | null
+          retirado_em: string | null
+          situacao: Database["public"]["Enums"]["situacao_os"] | null
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"] | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ordens_servico_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       abrir_caixa: {
         Args: { p_fundo_centavos: number; p_loja_id: string }
+        Returns: string
+      }
+      abrir_os: {
+        Args: {
+          p_cliente_id: string
+          p_loja_id: string
+          p_modelo: string
+          p_relato: string
+          p_tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"]
+        }
         Returns: string
       }
       estornar_lancamento: {
@@ -233,6 +514,29 @@ export type Database = {
         }
         Returns: string
       }
+      mudar_situacao_os: {
+        Args: {
+          p_loja_id: string
+          p_motivo?: string
+          p_os_id: string
+          p_para: Database["public"]["Enums"]["situacao_os"]
+        }
+        Returns: undefined
+      }
+      registrar_retirada_os: {
+        Args: { p_loja_id: string; p_os_id: string }
+        Returns: undefined
+      }
+      registrar_teste_os: {
+        Args: {
+          p_item: string
+          p_loja_id: string
+          p_momento: Database["public"]["Enums"]["momento_checklist"]
+          p_os_id: string
+          p_resultado: Database["public"]["Enums"]["resultado_teste"]
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       forma_pagamento:
@@ -241,6 +545,18 @@ export type Database = {
         | "cartao_debito"
         | "link_pagamento"
         | "pix"
+      momento_checklist: "entrada" | "saida"
+      resultado_teste: "nao_testado" | "funciona" | "defeito"
+      situacao_os:
+        | "aberta"
+        | "aguardando_aprovacao"
+        | "em_reparo"
+        | "pronta"
+        | "entregue"
+        | "nao_aprovada"
+        | "sem_solucao"
+        | "cancelada"
+      tipo_aparelho: "celular" | "tablet" | "notebook" | "desktop" | "outro"
       tipo_lancamento: "abertura" | "entrada" | "saida" | "estorno"
     }
     CompositeTypes: {
@@ -376,6 +692,19 @@ export const Constants = {
         "link_pagamento",
         "pix",
       ],
+      momento_checklist: ["entrada", "saida"],
+      resultado_teste: ["nao_testado", "funciona", "defeito"],
+      situacao_os: [
+        "aberta",
+        "aguardando_aprovacao",
+        "em_reparo",
+        "pronta",
+        "entregue",
+        "nao_aprovada",
+        "sem_solucao",
+        "cancelada",
+      ],
+      tipo_aparelho: ["celular", "tablet", "notebook", "desktop", "outro"],
       tipo_lancamento: ["abertura", "entrada", "saida", "estorno"],
     },
   },

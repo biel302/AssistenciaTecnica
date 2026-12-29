@@ -5,7 +5,7 @@ import type { Banco } from "./ajuda";
  * leitura. Incluir uma tabela aqui é decidir que os dados dela não têm dono.
  */
 const SEM_LOJA_ID = ["lojas"];
-const REFERENCIA: string[] = [];
+const REFERENCIA = ["os_transicoes", "checklist_itens"];
 
 const REGRAS = [
   {
