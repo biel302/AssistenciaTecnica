@@ -242,3 +242,47 @@ svg { flex: none; }
 }
 @media (max-width: 359px) { .trilho a:not(.secundario) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (prefers-reduced-motion: reduce) { .girando.ativo { animation: aparecer 0s .15s forwards; border-right-color: currentColor; border-style: dotted; } }
+
+.antes-do-papel { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.editar-loja { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.editar-loja .corrigir { flex: 1; margin-top: 0; }
+.antes-do-papel .editar-loja:has(form) { flex-basis: 100%; }
+
+/* O papel usa a própria largura, não a da tela: serve em A4 e em bobina de 80 mm. */
+.papel { container-type: inline-size; margin-top: 20px; max-width: 794px; padding: 36px; border: 1px solid var(--borda-clara); color: #000; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.papel > * + * { margin-top: 12px; }
+.papel header { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid #000; }
+.papel .nome-da-loja, .papel .numero { font-size: 18px; font-weight: 700; }
+.papel .numero { white-space: nowrap; }
+.papel .contato { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.papel h3 { margin: 0 0 4px; font-size: 14px; }
+.papel dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+.papel dt { font-size: 12px; }
+.papel dd { font-weight: 600; white-space: pre-line; }
+.papel .inteiro { grid-column: 1 / -1; }
+.papel .testes { column-gap: 24px; }
+.papel .testes li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #999; break-inside: avoid; font-size: 13px; }
+.papel .testes li > :last-child { text-align: right; }
+.papel .funciona { font-weight: 600; }
+.papel .defeito { font-weight: 700; text-decoration: underline; }
+.papel table { width: 100%; border-collapse: collapse; }
+.papel table th, .papel table td { padding: 5px 0; border-bottom: 1px solid #999; text-align: left; }
+.papel table .valor { padding-left: 12px; text-align: right; white-space: nowrap; }
+.papel tfoot { display: table-row-group; font-weight: 700; }
+.papel tr { break-inside: avoid; }
+.papel .assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 32px; padding-top: 44px; break-inside: avoid; }
+.papel .assinaturas p { border-top: 1px solid #000; padding-top: 4px; text-align: center; font-size: 12px; }
+.papel .emissao { font-size: 12px; }
+@container (max-width: 480px) {
+  .papel header { display: block; }
+  .papel dl, .papel .assinaturas { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) { .papel { padding: 16px; } }
+
+@page { margin: 10mm; }
+@media print {
+  .trilho, .conteudo:has(.papel) > :not(.papel) { display: none; }
+  .quadro { display: block; background: none; min-height: 0; }
+  .conteudo { padding: 0; }
+  .papel { margin: 0; padding: 0; border: 0; max-width: none; }
+}

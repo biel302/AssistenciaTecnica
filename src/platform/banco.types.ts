@@ -204,22 +204,31 @@ export type Database = {
       }
       lojas: {
         Row: {
+          cpf_cnpj: string | null
           criada_em: string
+          endereco: string | null
           id: string
           nome: string
+          telefone: string | null
           ultimo_numero_os: number
         }
         ComputedFields: never
         Insert: {
+          cpf_cnpj?: string | null
           criada_em?: string
+          endereco?: string | null
           id?: string
           nome: string
+          telefone?: string | null
           ultimo_numero_os?: number
         }
         Update: {
+          cpf_cnpj?: string | null
           criada_em?: string
+          endereco?: string | null
           id?: string
           nome?: string
+          telefone?: string | null
           ultimo_numero_os?: number
         }
         Relationships: []

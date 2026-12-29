@@ -30,6 +30,9 @@ test("nenhuma tela quebra, de 320 a 1360 px, com uma ou duas lojas", async ({ pa
   await conferir();
   await page.goto(os ?? "");
   await conferir();
+  await page.goto(`${os ?? ""}/imprimir/checklist-de-saida`);
+  await expect(page.getByRole("article")).toBeVisible();
+  await conferir();
   const { rows } = await banco.query<{ id: string }>("insert into public.lojas (nome) values ('Loja do Shopping') returning id");
   try {
     await banco.query("insert into public.membros select $1, usuario_id, nome from public.membros limit 1", [rows[0]?.id]);

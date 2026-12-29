@@ -39,3 +39,15 @@ test("quem cadastra a primeira loja vira membro dela, uma vez só", () =>
     expect((await banco.query("select nome from public.membros")).rows).toEqual([{ nome: "Bia" }]);
     expect(await erroDe(banco, criar)).toContain("ja_tem_loja");
   }));
+
+test("a equipe muda os dados da própria loja, e só eles", () =>
+  desfazendo(async (banco) => {
+    const minha = await criarLoja(banco);
+    const outra = await criarLoja(banco);
+    await entrarComo(banco, minha.usuarioId);
+    const mudar = "update public.lojas set nome = 'Nova', cpf_cnpj = '11222333000181', telefone = '8135550142', endereco = 'Rua A' where id = $1";
+    expect((await banco.query(mudar, [minha.lojaId])).rowCount).toBe(1);
+    expect((await banco.query(mudar, [outra.lojaId])).rowCount).toBe(0);
+    expect(await erroDe(banco, "update public.lojas set ultimo_numero_os = 0")).toContain("permission denied");
+    expect(await erroDe(banco, "update public.lojas set cpf_cnpj = '123'")).toContain("violates check");
+  }));

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icone } from "@/app/_ui/icone";
 import { escreverTelefone } from "@/modules/telefone";
@@ -11,6 +12,7 @@ import { Corrigir } from "./corrigir";
 import { FotosDaOs } from "./fotos-da-os";
 import { Historico } from "./historico";
 import { Itens } from "./itens";
+import { papelDoMomento } from "./imprimir/papeis";
 import { SenhaDoAparelho } from "./senha";
 import { MudarSituacao } from "./mudar-situacao";
 
@@ -49,7 +51,10 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
     <>
       <VoltarParaLista lojaId={lojaId} />
       {aberta !== undefined && os.situacao === "aberta" && (
-        <p role="status" className="aberta-agora">OS {os.numero} aberta. Anote o número para o cliente.</p>
+        <p role="status" className="aberta-agora">
+          OS {os.numero} aberta. {" "}
+          <Link href={`/loja/${lojaId}/os/${os.numero}/imprimir/checklist-de-entrada`}>Imprimir o checklist de entrada</Link>
+        </p>
       )}
       <div className="cabeca" style={{ marginTop: 4 }}>
         <div>
@@ -60,9 +65,12 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
             <span className="nota"> · {TIPOS[os.tipoAparelho]}</span>
           </p>
         </div>
-        {whatsapp && (
-          <a className="botao" href={whatsapp} target="_blank" rel="noreferrer">Avisar no WhatsApp</a>
-        )}
+        <div className="botoes">
+          <Link className="botao" href={`/loja/${lojaId}/os/${os.numero}/imprimir/${papelDoMomento(os)}`}>Imprimir</Link>
+          {whatsapp && (
+            <a className="botao" href={whatsapp} target="_blank" rel="noreferrer">Avisar no WhatsApp</a>
+          )}
+        </div>
       </div>
 
       <section aria-label="Situação" className={`painel s-${os.situacao}`}>

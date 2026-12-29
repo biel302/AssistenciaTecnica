@@ -37,10 +37,11 @@ const COLUNAS = {
   relato: true,
   dias_na_loja: true,
   cliente_nome: true,
+  aberta_em: true,
 } as const;
 
 const SELECAO =
-  "id, numero, situacao, tipo_aparelho, modelo, relato, dias_na_loja, cliente_nome, cliente_telefone, retirado_em, garantia_ate, garantia_dias_restantes, numero_serie, acessorios, prazo, prazo_dias_restantes";
+  "id, numero, situacao, tipo_aparelho, modelo, relato, dias_na_loja, cliente_nome, cliente_telefone, aberta_em, retirado_em, garantia_ate, garantia_dias_restantes, numero_serie, acessorios, prazo, prazo_dias_restantes";
 
 export interface ResumoDaOs {
   id: string;
@@ -53,6 +54,8 @@ export interface ResumoDaOs {
   clienteTelefone: string | null;
   diasNaLoja: number;
   naLoja: boolean;
+  abertaEm: string;
+  retiradoEm: string | null;
   garantia: { ate: string; diasRestantes: number } | null;
   /** IMEI ou número de série. */
   numeroSerie: string | null;
@@ -62,7 +65,7 @@ export interface ResumoDaOs {
 }
 
 /** O Postgres não informa que colunas de view são obrigatórias; aqui se confere uma vez. */
-function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "aberta_em" | "cliente_id" | "motivo_situacao">): ResumoDaOs {
+function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "cliente_id" | "motivo_situacao">): ResumoDaOs {
   for (const coluna of Object.keys(COLUNAS) as (keyof typeof COLUNAS)[]) {
     if (linha[coluna] === null) throw new Error(`os_lista.${coluna} veio vazia.`);
   }
@@ -78,6 +81,8 @@ function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "aberta_em" | "c
     clienteTelefone: l.cliente_telefone,
     diasNaLoja: l.dias_na_loja,
     naLoja: l.retirado_em === null,
+    abertaEm: l.aberta_em,
+    retiradoEm: l.retirado_em,
     garantia:
       l.garantia_ate === null || l.garantia_dias_restantes === null
         ? null

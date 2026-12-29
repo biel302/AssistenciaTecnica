@@ -26,7 +26,10 @@ const { id: usuario } = await resposta.json();
 await banco.query("begin");
 await banco.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: usuario, role: "authenticated" })]);
 const { rows: [{ loja }] } = await banco.query("select public.criar_loja('Loja Centro', 'Ana') as loja");
-await banco.query("update public.lojas set ultimo_numero_os = 11000 where id = $1", [loja]);
+await banco.query(
+  "update public.lojas set ultimo_numero_os = 11000, cpf_cnpj = '11222333000181', telefone = '8135550142', endereco = 'Rua do Exemplo, 100, Centro, Recife - PE' where id = $1",
+  [loja],
+);
 await banco.query(
   `do $$ declare
      loja uuid := '${loja}'; n int; os uuid; caminho public.situacao_os[]; passo public.situacao_os; p int;
