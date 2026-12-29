@@ -42,6 +42,15 @@ npm run build && npm run test:telas
   `insert into membros (loja_id, usuario_id, nome) values (...)`.
 - Sirva o sistema só por HTTPS: o cookie da sessão não é enviado sem ele.
 
+## Publicar
+
+A versão de teste fica em `sistema.seusitepe.com.br` (Hostinger, app Node.js 22) com o
+projeto `assistencia-tecnica-teste` do Supabase. Nada é publicado sozinho a cada push.
+
+O build usa `next build --webpack` porque o Linux da Hostinger é antigo demais para o
+Turbopack; o CI usa o mesmo comando. O pacote é o `git archive` do commit, e as duas
+variáveis do `.env.example` ficam nas configurações do site.
+
 ## Rodar o sistema
 
 Copie `.env.example` para `.env.local`, preencha com os dados do projeto Supabase e
