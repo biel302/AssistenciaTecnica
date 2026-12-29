@@ -74,9 +74,16 @@ export function escreverDia(data: string): string {
   return data.split("-").reverse().join("/");
 }
 
+const dia = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Recife" });
+
 /** O dia de hoje na loja, como "2027-03-29". */
 export function hoje(): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Recife" }).format(new Date());
+  return dia.format(new Date());
+}
+
+/** O dia, na loja, em que algo aconteceu. */
+export function diaDoMomento(instante: string): string {
+  return dia.format(new Date(instante));
 }
 
 const momento = new Intl.DateTimeFormat("pt-BR", {

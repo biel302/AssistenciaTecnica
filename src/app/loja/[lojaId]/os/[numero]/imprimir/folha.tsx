@@ -1,4 +1,4 @@
-import { escreverReais } from "@/modules/dinheiro";
+import { type Centavos, centavos, escreverReais } from "@/modules/dinheiro";
 import { escreverDocumento } from "@/modules/documento";
 import type { DadosDaLoja } from "@/modules/loja";
 import type { OsCompleta } from "@/modules/ordem-servico";
@@ -8,7 +8,17 @@ import { escreverDia, escreverMomento, RESULTADOS, TIPOS } from "../../nomes";
 import { PAPEIS, type Papel } from "./papeis";
 
 /** O papel como sai da impressora. A senha do aparelho não entra em nenhum deles. */
-export function Folha({ papel, os, loja }: { papel: Papel; os: OsCompleta; loja: DadosDaLoja }) {
+export function Folha({
+  papel,
+  os,
+  loja,
+  recebido,
+}: {
+  papel: Papel;
+  os: OsCompleta;
+  loja: DadosDaLoja;
+  recebido: Centavos;
+}) {
   const contato = [
     loja.documento && escreverDocumento(loja.documento),
     loja.telefone && escreverTelefone(loja.telefone),
@@ -54,7 +64,11 @@ export function Folha({ papel, os, loja }: { papel: Papel; os: OsCompleta; loja:
       {papel === "venda" && (
         <>
           <Servicos os={os} comValor />
-          <p>Este papel não é nota fiscal e não comprova o pagamento.</p>
+          <p>
+            Recebido até agora: <strong>{escreverReais(recebido)}</strong>.
+            {os.total > recebido && <> Falta pagar: <strong>{escreverReais(centavos(os.total - recebido))}</strong>.</>}
+          </p>
+          <p>Este papel não é nota fiscal.</p>
         </>
       )}
       <p className="emissao">Impresso em {escreverMomento(new Date().toISOString())}</p>

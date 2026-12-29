@@ -53,6 +53,14 @@ test("os quatro papéis, da abertura à entrega", async ({ page }) => {
   await page.getByLabel("Valor (R$)").fill("120,50");
   await page.getByRole("button", { name: "Adicionar" }).click();
   await expect(page.getByRole("row", { name: "Total R$ 120,50" })).toBeVisible();
+  // Sinal: recebe uma parte agora e o resto depois da entrega.
+  await page.getByLabel("Valor recebido (R$)").fill("200");
+  await page.getByRole("button", { name: "Receber", exact: true }).click();
+  await expect(page.getByText("O valor é maior do que falta receber desta OS.")).toBeVisible();
+  await page.getByLabel("Valor recebido (R$)").fill("20,50");
+  await page.getByRole("button", { name: "Receber", exact: true }).click();
+  await expect(page.getByText(/^Falta receber R\$\s100,00/)).toBeVisible();
+  await expect(page.getByLabel("Valor recebido (R$)")).toHaveValue("100,00");
   await page.getByRole("button", { name: "Marcar como pronta" }).click();
   await page.getByRole("button", { name: "Saída" }).click();
   await page.getByRole("group", { name: "Conector de carga" }).getByRole("button", { name: "Funciona" }).click();
@@ -67,10 +75,23 @@ test("os quatro papéis, da abertura à entrega", async ({ page }) => {
   await expect(folha(page)).toContainText("Troca do conector");
   await papel(page, "Venda não fiscal").click();
   await expect(folha(page)).toContainText("não é nota fiscal");
+  await expect(folha(page)).toContainText(/Recebido até agora: R\$\s20,50. Falta pagar: R\$\s100,00/);
   await expect(folha(page).getByRole("row", { name: "Total R$ 120,50" })).toBeVisible();
   await papel(page, "Checklist de saída").click();
   await expect(folha(page).getByRole("listitem").filter({ hasText: "Conector de carga" })).toContainText("Defeito → Funciona");
   expect(await paginasEmA4(page)).toBe(1);
+
+  await page.getByRole("link", { name: /^OS \d+$/ }).click();
+  await page.getByLabel("Forma").selectOption("Dinheiro");
+  await page.getByRole("button", { name: "Receber", exact: true }).click();
+  await expect(page.getByText(/^Pago: R\$\s120,50/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Receber", exact: true })).toHaveCount(0);
+
+  // O recebimento aparece no caixa, ligado à OS.
+  const os = page.url();
+  await page.getByRole("link", { name: "Caixa", exact: true }).click();
+  await page.getByRole("link", { name: `Recebimento da OS ${os.split("/").at(-1) ?? ""}` }).first().click();
+  await expect(page).toHaveURL(os);
 });
 
 test("dados da loja: recusa CNPJ errado e muda o papel ao salvar", async ({ page }) => {

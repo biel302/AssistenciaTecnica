@@ -9,6 +9,9 @@ export const AVISOS: Record<string, string> = {
   lancamento_nao_estornavel: "Este lançamento não pode ser estornado.",
   lancamento_ja_estornado: "Este lançamento já foi estornado.",
   estorno_diferente_do_original: "O estorno precisa ter o mesmo valor do original.",
+  lancamento_ja_gravado:
+    "A tentativa anterior já tinha sido gravada, com os dados de antes. Confira a lista antes de lançar de novo.",
+  recebimento_maior_que_a_divida: "O valor é maior do que falta receber desta OS.",
   contagem_incompleta: "Informe o valor contado de todas as formas de pagamento.",
   valor_invalido: "Informe um valor válido.",
   tipo_invalido: "Escolha entrada ou saída.",

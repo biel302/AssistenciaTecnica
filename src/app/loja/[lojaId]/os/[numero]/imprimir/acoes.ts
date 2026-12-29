@@ -1,6 +1,6 @@
 "use server";
-import { refresh } from "next/cache";
-import { type Resultado, tentar } from "@/modules/avisos";
+import { gravar } from "@/app/_ui/gravar";
+import type { Resultado } from "@/modules/avisos";
 import { lerDocumento } from "@/modules/documento";
 import { salvarLoja } from "@/modules/loja";
 import { lerTelefone } from "@/modules/telefone";
@@ -21,9 +21,5 @@ export async function acaoSalvarLoja(lojaId: string, textos: TextosDaLoja): Prom
   if (!nome) return recusar("Informe o nome da loja.");
   if (textos.documento.trim() && !documento) return recusar("Confira o CNPJ ou CPF: algum caractere não bate.");
   if (textos.telefone.trim() && !telefone) return recusar(TELEFONE_INVALIDO);
-  const resultado = await tentar(() =>
-    salvarLoja(lojaId, { nome, documento, telefone, endereco: textos.endereco.trim() || null }),
-  );
-  if (resultado.ok) refresh();
-  return resultado;
+  return gravar(() => salvarLoja(lojaId, { nome, documento, telefone, endereco: textos.endereco.trim() || null }));
 }

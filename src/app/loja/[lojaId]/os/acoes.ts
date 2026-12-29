@@ -1,5 +1,5 @@
 "use server";
-import { refresh } from "next/cache";
+import { gravar } from "@/app/_ui/gravar";
 import { type Resultado, tentar } from "@/modules/avisos";
 import { buscarClientes, type ClienteEncontrado } from "@/modules/clientes";
 import { lerReais } from "@/modules/dinheiro";
@@ -31,14 +31,6 @@ import { TELEFONE_INVALIDO } from "./nomes";
 interface Alvo {
   lojaId: string;
   osId: string;
-}
-
-async function gravar(acao: () => Promise<unknown>): Promise<Resultado> {
-  const resultado = await tentar(acao);
-  // Também na recusa: ela costuma significar que outra pessoa mudou a OS. Sem sessão
-  // não: recarregar levaria embora o que a pessoa digitou.
-  if (resultado.ok || resultado.codigo !== "sessao_terminada") refresh();
-  return resultado;
 }
 
 export async function acaoBuscarClientes(lojaId: string, texto: string): Promise<Resultado<ClienteEncontrado[]>> {

@@ -63,6 +63,64 @@ test("estorno anula o original uma única vez", () =>
     expect(await erroDe(banco, estornar, [lojaId, id])).toContain("lancamento_ja_estornado");
   }));
 
+async function osComValor(banco: Banco, lojaId: string, valor: number) {
+  const { rows } = await banco.query<{ id: string }>(
+    "select id from public.abrir_os($1, 'celular', 'Moto', 'Tela', p_cliente_nome => 'Cliente')",
+    [lojaId],
+  );
+  const osId = rows[0]?.id ?? "";
+  await banco.query("select public.adicionar_item_os($1, $2, 'servico', 'Tela', $3)", [lojaId, osId, valor]);
+  return osId;
+}
+
+test("a OS recebe em partes, nunca mais do que deve, e o estorno devolve a dívida", () =>
+  comCaixaAberto(async (banco, lojaId) => {
+    const osId = await osComValor(banco, lojaId, 5000);
+    const receber = (valor: number, forma = "pix") =>
+      erroDe(banco, "select public.receber_os($1, $2, $3, $4)", [lojaId, osId, forma, valor]);
+    expect(await receber(2000)).toBeNull();
+    expect(await receber(3001)).toContain("recebimento_maior_que_a_divida");
+    expect(await receber(0)).toContain("valor_invalido");
+    expect(await receber(3000, "dinheiro")).toBeNull();
+    expect(await receber(1)).toContain("recebimento_maior_que_a_divida");
+    const { rows } = await banco.query<{ id: string }>("select id from public.lancamentos_lista where os_numero = 1 and forma = 'pix'");
+    await banco.query("select public.estornar_lancamento($1, $2, 'Pix devolvido')", [lojaId, rows[0]?.id]);
+    const linhas = await banco.query(
+      "select tipo, valor_centavos, estornado, por_nome from public.lancamentos_lista where os_id = $1 order by valor_centavos",
+      [osId],
+    );
+    expect(linhas.rows).toEqual([
+      { tipo: "estorno", valor_centavos: -2000, estornado: false, por_nome: "Ana" },
+      { tipo: "entrada", valor_centavos: 2000, estornado: true, por_nome: "Ana" },
+      { tipo: "entrada", valor_centavos: 3000, estornado: false, por_nome: "Ana" },
+    ]);
+    expect(await receber(2000)).toBeNull();
+    await banco.query("select public.fechar_caixa($1, $2)", [lojaId, contado(0)]);
+    expect(await receber(1)).toContain("recebimento_maior_que_a_divida");
+    await banco.query("select public.adicionar_item_os($1, $2, 'peca', 'Película', 100)", [lojaId, osId]);
+    expect(await receber(100)).toContain("caixa_fechado");
+  }));
+
+test("repetir o mesmo pedido não lança duas vezes, nem com o caixa já fechado", () =>
+  comCaixaAberto(async (banco, lojaId) => {
+    const osId = await osComValor(banco, lojaId, 5000);
+    const lancar = (valor: number) =>
+      erroDe(banco, "select public.lancar_no_caixa($1, 'saida', 'dinheiro', $2, 'Café', '00000000-0000-4000-8000-0000000000c1')", [lojaId, valor]);
+    const receber = (valor: number) =>
+      erroDe(banco, "select public.receber_os($1, $2, 'pix', $3, '00000000-0000-4000-8000-0000000000c2')", [lojaId, osId, valor]);
+    for (const gravar of [lancar, receber]) {
+      expect(await gravar(5000)).toBeNull();
+      expect(await gravar(5000)).toBeNull();
+      expect(await gravar(4000)).toContain("lancamento_ja_gravado");
+    }
+    await banco.query("select public.fechar_caixa($1, $2)", [lojaId, contado(5000)]);
+    expect(await lancar(5000)).toBeNull();
+    expect(await receber(5000)).toBeNull();
+    expect((await banco.query("select from public.lancamentos where tipo <> 'abertura'")).rowCount).toBe(2);
+    const { rows } = await banco.query("select fechado_por_nome, diferenca_centavos from public.caixas_lista");
+    expect(rows).toEqual([{ fechado_por_nome: "Ana", diferenca_centavos: -4500 }]);
+  }));
+
 test("não abre dois caixas e não lança em caixa fechado", () =>
   comCaixaAberto(async (banco, lojaId) => {
     expect(await erroDe(banco, "select public.abrir_caixa($1, 0)", [lojaId])).toContain("caixa_ja_aberto");
@@ -103,6 +161,7 @@ test("usuário de outra loja não vê nem mexe no caixa", () =>
     for (const sql of [
       "select public.abrir_caixa($1, 0)",
       "select public.lancar_no_caixa($1, 'saida', 'pix', 5, 'x')",
+      "select public.receber_os($1, gen_random_uuid(), 'pix', 5)",
       "select public.estornar_lancamento($1, gen_random_uuid(), 'x')",
       "select public.fechar_caixa($1, '{}')",
     ]) {

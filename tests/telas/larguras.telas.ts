@@ -13,7 +13,7 @@ test("nenhuma tela quebra, de 320 a 1360 px, com uma ou duas lojas", async ({ pa
         sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         topo: innerWidth <= 820 ? (document.querySelector(".trilho")?.clientHeight ?? 0) : 0,
         // Número, telefone e situação lidos em uma linha só.
-        partidos: [...document.querySelectorAll<HTMLElement>(".lista tbody th a, .lista .telefone, .lista .situacao, .itens .valor")]
+        partidos: [...document.querySelectorAll<HTMLElement>(".lista tbody th a, .lista .telefone, .lista .situacao, .itens .valor, .movimento .valor")]
           .filter((e) => e.offsetHeight > 48 || e.scrollWidth > e.clientWidth + 1)
           .filter((e) => getComputedStyle(e).display !== "inline")
           .map((e) => e.textContent),
@@ -32,6 +32,12 @@ test("nenhuma tela quebra, de 320 a 1360 px, com uma ou duas lojas", async ({ pa
   await conferir();
   await page.goto(`${os ?? ""}/imprimir/checklist-de-saida`);
   await expect(page.getByRole("article")).toBeVisible();
+  await conferir();
+  await page.goto(lista.replace(/\/os$/, "/caixa"));
+  await page.getByRole("button", { name: "Fechar caixa" }).click();
+  await conferir();
+  await page.getByRole("link", { name: /^Caixa de/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Conferência" })).toBeVisible();
   await conferir();
   const { rows } = await banco.query<{ id: string }>("insert into public.lojas (nome) values ('Loja do Shopping') returning id");
   try {

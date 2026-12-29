@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icone } from "@/app/_ui/icone";
+import { lerRecebimentos, temCaixaAberto } from "@/modules/caixa";
+import { centavos } from "@/modules/dinheiro";
 import { escreverTelefone } from "@/modules/telefone";
 import { lerOs, type OsCompleta } from "@/modules/ordem-servico";
 import { emDias, escreverDia, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
@@ -13,6 +15,7 @@ import { FotosDaOs } from "./fotos-da-os";
 import { Historico } from "./historico";
 import { Itens } from "./itens";
 import { papelDoMomento } from "./imprimir/papeis";
+import { Receber } from "./receber";
 import { SenhaDoAparelho } from "./senha";
 import { MudarSituacao } from "./mudar-situacao";
 
@@ -41,6 +44,8 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
   if (!os) notFound();
 
   const alvo = { lojaId, osId: os.id };
+  const [{ lancamentos, recebido }, caixaAberto] = await Promise.all([lerRecebimentos(alvo), temCaixaAberto(lojaId)]);
+  const falta = centavos(os.total - recebido);
   const garantia = textoDaGarantia(os);
   const prazo = textoDoPrazo(os);
   const whatsapp = linkDoWhatsApp(os);
@@ -99,6 +104,7 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
           podeRetirar={os.podeRetirarSemConserto}
           semTeste={{ entrada: semTeste("entrada"), saida: semTeste("saida") }}
           total={os.total}
+          falta={falta}
           acessorios={os.acessorios}
         />
       </section>
@@ -130,6 +136,7 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
             )}
           </section>
           <Itens os={alvo} itens={os.itens} total={os.total} podeMudar={os.naLoja} />
+          <Receber os={alvo} total={os.total} recebido={recebido} falta={falta} lancamentos={lancamentos} caixaAberto={caixaAberto} />
           <FotosDaOs os={{ ...alvo, numero: os.numero }} fotos={os.fotos} podeEnviar={os.naLoja} />
           <ChecklistDaOs os={alvo} testes={os.checklist} entradaAberta={os.situacao === "aberta"} naLoja={os.naLoja} />
         </div>

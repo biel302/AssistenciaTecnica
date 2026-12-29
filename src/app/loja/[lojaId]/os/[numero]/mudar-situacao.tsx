@@ -23,6 +23,7 @@ export function MudarSituacao({
   podeRetirar,
   semTeste,
   total,
+  falta,
   acessorios,
 }: {
   os: { lojaId: string; osId: string };
@@ -32,6 +33,7 @@ export function MudarSituacao({
   podeRetirar: boolean;
   semTeste: { entrada: boolean; saida: boolean };
   total: Centavos;
+  falta: Centavos;
   acessorios: string | null;
 }) {
   const [pedido, setPedido] = useState<{ de: SituacaoOs; passo: Passo } | null>(null);
@@ -54,6 +56,12 @@ export function MudarSituacao({
   const saida =
     (acessorios ? ` Devolva também: ${acessorios.replace(/\.$/, "")}.` : "") +
     (semTeste.saida ? " O checklist de saída está sem nenhum teste." : "");
+  const cobranca =
+    total === 0
+      ? "Nenhuma peça ou serviço foi lançado."
+      : falta > 0
+        ? `Falta receber ${escreverReais(falta)}.`
+        : "Já está pago.";
   const passos: Passo[] = proximas
     .filter((p): p is { para: Destino; exigeMotivo: boolean } => p.para !== "aberta")
     .sort((a, b) => ordemDaAcao(situacao, a.para) - ordemDaAcao(situacao, b.para))
@@ -63,7 +71,7 @@ export function MudarSituacao({
       exigeMotivo,
       consequencia:
         para === "entregue"
-          ? `${total > 0 ? `Valor a cobrar: ${escreverReais(total)}.` : "Nenhuma peça ou serviço foi lançado."} A garantia começa hoje e a OS não muda mais.${saida}`
+          ? `${cobranca} A garantia começa hoje e a OS não muda mais.${saida}`
           : para === "cancelada"
             ? "Cancelar não tem volta: para retomar o serviço será preciso abrir outra OS."
             : situacao === "aberta" && semTeste.entrada && !exigeMotivo

@@ -38,6 +38,7 @@ await banco.query(
      tipos public.tipo_aparelho[] := array['desktop','celular','notebook','celular','celular','tablet','celular','notebook','outro','notebook'];
      relatos text[] := array['Liga, mas não aparece imagem e faz barulho no cooler.','Tela trincada depois de queda, toque falhando.','Não carrega, só liga na tomada.','Não sai som na ligação.','Molhou e não liga mais.','Conector de carga frouxo.','Reinicia sozinho.','Teclas não respondem.','Analógico puxando para o lado.','Desliga sozinho depois de uns 10 minutos.'];
    begin
+     perform public.abrir_caixa(loja, 15000);
      for n in 1..${quantidade} loop
        p := 1 + (n % 10);
        select id into os from public.abrir_os(loja, tipos[p], aparelhos[p], relatos[p], '{"Liga":"funciona"}',
@@ -53,10 +54,14 @@ await banco.query(
        foreach passo in array caminho loop
          perform public.mudar_situacao_os(loja, os, passo, 'Combinado com o cliente.');
        end loop;
+       if n > ${quantidade} - 40 and caminho[array_upper(caminho, 1)] = 'entregue' then
+         perform public.receber_os(loja, os, (enum_range(null::public.forma_pagamento))[1 + n % 5], 17900 + n);
+       end if;
        if n <= ${quantidade} - 24 and caminho[array_upper(caminho, 1)] in ('cancelada','sem_solucao') then
          perform public.registrar_retirada_os(loja, os);
        end if;
      end loop;
+     perform public.lancar_no_caixa(loja, 'saida', 'dinheiro', 2350, 'Café e água');
    end $$`,
 );
 // Espalha as datas. Só aqui, em dados fictícios, as travas do banco são desligadas.

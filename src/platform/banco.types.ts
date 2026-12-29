@@ -135,6 +135,13 @@ export type Database = {
             foreignKeyName: "contagens_loja_id_caixa_id_fkey"
             columns: ["loja_id", "caixa_id"]
             isOneToOne: false
+            referencedRelation: "caixas_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "contagens_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
             referencedRelation: "conferencia_do_caixa"
             referencedColumns: ["loja_id", "caixa_id"]
           },
@@ -150,6 +157,7 @@ export type Database = {
           id: string
           loja_id: string
           motivo: string
+          os_id: string | null
           tipo: Database["public"]["Enums"]["tipo_lancamento"]
           valor_centavos: number
         }
@@ -163,6 +171,7 @@ export type Database = {
           id?: string
           loja_id: string
           motivo: string
+          os_id?: string | null
           tipo: Database["public"]["Enums"]["tipo_lancamento"]
           valor_centavos: number
         }
@@ -175,6 +184,7 @@ export type Database = {
           id?: string
           loja_id?: string
           motivo?: string
+          os_id?: string | null
           tipo?: Database["public"]["Enums"]["tipo_lancamento"]
           valor_centavos?: number
         }
@@ -190,6 +200,13 @@ export type Database = {
             foreignKeyName: "lancamentos_loja_id_caixa_id_fkey"
             columns: ["loja_id", "caixa_id"]
             isOneToOne: false
+            referencedRelation: "caixas_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
             referencedRelation: "conferencia_do_caixa"
             referencedColumns: ["loja_id", "caixa_id"]
           },
@@ -198,6 +215,27 @@ export type Database = {
             columns: ["loja_id", "estorna_id"]
             isOneToOne: false
             referencedRelation: "lancamentos"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_estorna_id_fkey"
+            columns: ["loja_id", "estorna_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_lista"
             referencedColumns: ["loja_id", "id"]
           },
         ]
@@ -604,6 +642,27 @@ export type Database = {
       }
     }
     Views: {
+      caixas_lista: {
+        Row: {
+          aberto_em: string | null
+          aberto_por_nome: string | null
+          diferenca_centavos: number | null
+          fechado_em: string | null
+          fechado_por_nome: string | null
+          id: string | null
+          loja_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "caixas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clientes_busca: {
         Row: {
           busca: string | null
@@ -654,6 +713,60 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lojas"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      lancamentos_lista: {
+        Row: {
+          caixa_id: string | null
+          criado_em: string | null
+          estornado: boolean | null
+          forma: Database["public"]["Enums"]["forma_pagamento"] | null
+          id: string | null
+          loja_id: string | null
+          motivo: string | null
+          os_id: string | null
+          os_numero: number | null
+          por_nome: string | null
+          tipo: Database["public"]["Enums"]["tipo_lancamento"] | null
+          valor_centavos: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "lancamentos_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
+            referencedRelation: "caixas"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
+            referencedRelation: "caixas_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
+            referencedRelation: "conferencia_do_caixa"
+            referencedColumns: ["loja_id", "caixa_id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_lista"
+            referencedColumns: ["loja_id", "id"]
           },
         ]
       }
@@ -795,6 +908,7 @@ export type Database = {
       lancar_no_caixa: {
         Args: {
           p_forma: Database["public"]["Enums"]["forma_pagamento"]
+          p_id?: string
           p_loja_id: string
           p_motivo: string
           p_tipo: Database["public"]["Enums"]["tipo_lancamento"]
@@ -810,6 +924,16 @@ export type Database = {
           p_para: Database["public"]["Enums"]["situacao_os"]
         }
         Returns: undefined
+      }
+      receber_os: {
+        Args: {
+          p_forma: Database["public"]["Enums"]["forma_pagamento"]
+          p_id?: string
+          p_loja_id: string
+          p_os_id: string
+          p_valor_centavos: number
+        }
+        Returns: string
       }
       registrar_retirada_os: {
         Args: { p_loja_id: string; p_os_id: string }

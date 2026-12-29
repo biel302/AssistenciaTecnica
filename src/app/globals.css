@@ -74,6 +74,7 @@ svg { flex: none; }
 .trilho a[aria-current] { background: var(--acao); color: #fff; }
 .trilho a:hover, .trilho button:hover { background: #1d4c72; color: #fff; }
 .trilho :focus-visible { outline-color: #ffb26b; }
+.trilho .curto { display: none; }
 .trilho form { margin-top: auto; }
 .trilho form button { width: 100%; }
 .conteudo { padding: 28px 36px 48px; min-width: 0; }
@@ -235,13 +236,43 @@ svg { flex: none; }
   .barra > .botao { width: 100%; }
   .itens th, .itens td { padding-inline: 6px; }
   .colunas { gap: 32px; }
+  .trilho .longo { display: none; }
+  .trilho .curto { display: inline; }
+  .conferencia th, .conferencia td { padding-inline: 4px; font-size: 14px; }
+  .conferencia tbody th { font-size: 14px; }
 }
 @media (max-width: 480px) {
-  .itens .tipo { display: none; }
+  .receber > .botao { width: 100%; margin-top: 0; }
+  .itens .tipo, .conferencia .diferenca { display: none; }
   .tipo-junto { display: block; }
 }
 @media (max-width: 359px) { .trilho a:not(.secundario) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (prefers-reduced-motion: reduce) { .girando.ativo { animation: aparecer 0s .15s forwards; border-right-color: currentColor; border-style: dotted; } }
+
+.movimento { margin-top: 8px; }
+.movimento:focus { outline: none; }
+.movimento li { padding: 10px 0; border-bottom: 1px solid var(--linha); overflow-wrap: anywhere; }
+.movimento .linha { display: flex; align-items: center; gap: 4px 12px; }
+.movimento .linha > :first-child { flex: 1; min-width: 0; }
+.movimento .valor { text-align: right; white-space: nowrap; font-weight: 600; }
+.movimento .saiu { color: var(--alerta); }
+.movimento .anulado { text-decoration: line-through; font-weight: 400; }
+.movimento .confirmar { border: 1px solid var(--borda-clara); }
+.saldo { background: var(--fundo-2); }
+.saldo > * + * { margin-top: 14px; }
+.saldo dl { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 36px; }
+.saldo dt { font-size: 14px; color: var(--tinta-2); }
+.saldo dd { font-size: 18px; font-weight: 600; }
+.saldo .dinheiro dd { font-size: 28px; line-height: 1.2; font-weight: 700; }
+.saldo .corrigir { padding: 20px; background: #fff; }
+.receber { max-width: 560px; }
+.receber .campo:first-child { flex: 1 1 150px; }
+.receber .campo { flex-basis: 150px; }
+.novo-item.lancar .campo:first-child { flex-basis: 100%; }
+.conferencia { margin-top: 8px; }
+.conferencia th:not(:first-child), .conferencia td { text-align: right; white-space: nowrap; }
+.conferencia th:first-child { padding-left: 0; }
+.conferencia tbody th { font-size: 16px; font-weight: 400; color: var(--tinta); }
 
 .antes-do-papel { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .editar-loja { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

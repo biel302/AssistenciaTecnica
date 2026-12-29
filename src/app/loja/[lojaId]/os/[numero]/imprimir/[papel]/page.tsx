@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
+import { lerRecebimentos } from "@/modules/caixa";
 import { escreverDocumento } from "@/modules/documento";
 import { lerLoja } from "@/modules/loja";
 import { lerOs } from "@/modules/ordem-servico";
@@ -26,6 +27,7 @@ export default async function Imprimir({ params }: Props) {
   const [os, loja] = await Promise.all([lerOs(lojaId, Number(numero)), lerLoja(lojaId)]);
   if (!os) notFound();
 
+  const { recebido } = await lerRecebimentos({ lojaId, osId: os.id });
   const motivo = impedimento(papel, os);
   const momento = papel === "checklist-de-entrada" ? "entrada" : papel === "checklist-de-saida" ? "saida" : null;
   const semTeste = momento && os.checklist.every((t) => t.momento !== momento || t.resultado === "nao_testado");
@@ -72,7 +74,7 @@ export default async function Imprimir({ params }: Props) {
               }}
             />
           </div>
-          <Folha papel={papel} os={os} loja={loja} />
+          <Folha papel={papel} os={os} loja={loja} recebido={recebido} />
         </>
       )}
     </>

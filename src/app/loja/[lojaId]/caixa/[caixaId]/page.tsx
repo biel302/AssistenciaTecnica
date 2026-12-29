@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Espera } from "@/app/_ui/espera";
+import { Icone } from "@/app/_ui/icone";
+import { lerCaixa, temCaixaAberto } from "@/modules/caixa";
+import { centavos, escreverReais } from "@/modules/dinheiro";
+import { escreverMomento } from "../../os/nomes";
+import { escreverDiferenca } from "../diferenca";
+import { Movimento } from "../movimento";
+import { NOMES_DAS_FORMAS } from "../nomes";
+
+export const metadata: Metadata = { title: "Fechamento de caixa" };
+
+export default async function CaixaFechado({ params }: PageProps<"/loja/[lojaId]/caixa/[caixaId]">) {
+  const { lojaId, caixaId } = await params;
+  if (!/^[\da-f-]{36}$/.test(caixaId)) notFound();
+  const [caixa, aberto] = await Promise.all([lerCaixa(lojaId, { id: caixaId }), temCaixaAberto(lojaId)]);
+  if (!caixa) notFound();
+  return (
+    <>
+      <Link href={`/loja/${lojaId}/caixa`} className="botao liso voltar"><Icone nome="voltar" />Caixa<Espera /></Link>
+      <h1 style={{ marginTop: 4 }}>Caixa de {escreverMomento(caixa.abertoEm)}</h1>
+      <p style={{ marginTop: 6 }}>
+        {caixa.fechadoEm
+          ? `Fechado em ${escreverMomento(caixa.fechadoEm)}${caixa.fechadoPor ? ` por ${caixa.fechadoPor}` : ""}.`
+          : "Ainda aberto."}
+        {caixa.diferenca !== null && <> <strong className={caixa.diferenca === 0 ? undefined : "demorando"}>{escreverDiferenca(caixa.diferenca)}.</strong></>}
+      </p>
+      <section style={{ marginTop: 28, maxWidth: 720 }}>
+        <h2>Conferência</h2>
+        <table className="tabela conferencia">
+          <thead>
+            <tr><th scope="col">Forma</th><th scope="col">Pelo sistema</th><th scope="col">Contado</th><th scope="col" className="diferenca">Diferença</th></tr>
+          </thead>
+          <tbody>
+            {caixa.formas.map(({ forma, esperado, contado }) => {
+              const diferenca = contado === null ? "" : escreverDiferenca(centavos(contado - esperado));
+              const cor = contado === null || contado === esperado ? "" : "demorando";
+              return (
+                <tr key={forma}>
+                  <th scope="row">
+                    {NOMES_DAS_FORMAS[forma]}
+                    <div className={`tipo-junto ${cor}`}>{diferenca}</div>
+                  </th>
+                  <td>{escreverReais(esperado)}</td>
+                  <td>{contado === null ? "" : escreverReais(contado)}</td>
+                  <td className={`diferenca ${cor}`}>{diferenca}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+      <section style={{ marginTop: 32, maxWidth: 720 }}>
+        <h2>Operações</h2>
+        {!aberto && <p className="nota">Para estornar algo daqui, abra o caixa: o estorno entra no caixa do dia.</p>}
+        <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={aberto} />
+      </section>
+    </>
+  );
+}

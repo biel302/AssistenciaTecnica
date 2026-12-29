@@ -61,7 +61,7 @@ test("da abertura à entrega", async ({ page, isMobile }) => {
 
   await page.getByRole("button", { name: "Marcar como pronta" }).click();
   await page.getByRole("button", { name: "Entregar ao cliente" }).click();
-  await expect(page.getByText(/Valor a cobrar: R\$\s1\.310,50.*Devolva também: Carregador\. O checklist de saída está sem nenhum teste/)).toBeVisible();
+  await expect(page.getByText(/Falta receber R\$\s1\.310,50.*Devolva também: Carregador\. O checklist de saída está sem nenhum teste/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Entregar ao cliente" })).toBeFocused();
   await page.getByRole("button", { name: "Saída" }).click();
