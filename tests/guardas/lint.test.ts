@@ -62,3 +62,10 @@ test("reprova any, @ts-expect-error e teste pulado", async () => {
     "Teste pulado",
   );
 });
+
+test.each([`export const v = parseFloat("1.5");`, `export const v = (1.5).toFixed(2);`])(
+  "reprova dinheiro em ponto flutuante: %s",
+  async (codigo) => {
+    expect(await mensagens(codigo)).toContain("escreverReais()");
+  },
+);

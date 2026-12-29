@@ -9,6 +9,141 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      caixas: {
+        Row: {
+          aberto_em: string
+          aberto_por: string
+          fechado_em: string | null
+          fechado_por: string | null
+          id: string
+          loja_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aberto_em?: string
+          aberto_por?: string
+          fechado_em?: string | null
+          fechado_por?: string | null
+          id?: string
+          loja_id: string
+        }
+        Update: {
+          aberto_em?: string
+          aberto_por?: string
+          fechado_em?: string | null
+          fechado_por?: string | null
+          id?: string
+          loja_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caixas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contagens: {
+        Row: {
+          caixa_id: string
+          contado_centavos: number
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          loja_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caixa_id: string
+          contado_centavos: number
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          loja_id: string
+        }
+        Update: {
+          caixa_id?: string
+          contado_centavos?: number
+          forma?: Database["public"]["Enums"]["forma_pagamento"]
+          loja_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contagens_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
+            referencedRelation: "caixas"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "contagens_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
+            referencedRelation: "conferencia_do_caixa"
+            referencedColumns: ["loja_id", "caixa_id"]
+          },
+        ]
+      }
+      lancamentos: {
+        Row: {
+          caixa_id: string
+          criado_em: string
+          criado_por: string
+          estorna_id: string | null
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          id: string
+          loja_id: string
+          motivo: string
+          tipo: Database["public"]["Enums"]["tipo_lancamento"]
+          valor_centavos: number
+        }
+        ComputedFields: never
+        Insert: {
+          caixa_id: string
+          criado_em?: string
+          criado_por?: string
+          estorna_id?: string | null
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          id?: string
+          loja_id: string
+          motivo: string
+          tipo: Database["public"]["Enums"]["tipo_lancamento"]
+          valor_centavos: number
+        }
+        Update: {
+          caixa_id?: string
+          criado_em?: string
+          criado_por?: string
+          estorna_id?: string | null
+          forma?: Database["public"]["Enums"]["forma_pagamento"]
+          id?: string
+          loja_id?: string
+          motivo?: string
+          tipo?: Database["public"]["Enums"]["tipo_lancamento"]
+          valor_centavos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lancamentos_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
+            referencedRelation: "caixas"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_caixa_id_fkey"
+            columns: ["loja_id", "caixa_id"]
+            isOneToOne: false
+            referencedRelation: "conferencia_do_caixa"
+            referencedColumns: ["loja_id", "caixa_id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_estorna_id_fkey"
+            columns: ["loja_id", "estorna_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos"
+            referencedColumns: ["loja_id", "id"]
+          },
+        ]
+      }
       lojas: {
         Row: {
           criada_em: string
@@ -54,13 +189,59 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      conferencia_do_caixa: {
+        Row: {
+          caixa_id: string | null
+          contado_centavos: number | null
+          diferenca_centavos: number | null
+          esperado_centavos: number | null
+          forma: Database["public"]["Enums"]["forma_pagamento"] | null
+          loja_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "caixas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
-      [_ in never]: never
+      abrir_caixa: {
+        Args: { p_fundo_centavos: number; p_loja_id: string }
+        Returns: string
+      }
+      estornar_lancamento: {
+        Args: { p_lancamento_id: string; p_loja_id: string; p_motivo: string }
+        Returns: string
+      }
+      fechar_caixa: {
+        Args: { p_contado: Json; p_loja_id: string }
+        Returns: string
+      }
+      lancar_no_caixa: {
+        Args: {
+          p_forma: Database["public"]["Enums"]["forma_pagamento"]
+          p_loja_id: string
+          p_motivo: string
+          p_tipo: Database["public"]["Enums"]["tipo_lancamento"]
+          p_valor_centavos: number
+        }
+        Returns: string
+      }
     }
     Enums: {
-      [_ in never]: never
+      forma_pagamento:
+        | "dinheiro"
+        | "cartao_credito"
+        | "cartao_debito"
+        | "link_pagamento"
+        | "pix"
+      tipo_lancamento: "abertura" | "entrada" | "saida" | "estorno"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -187,6 +368,15 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      forma_pagamento: [
+        "dinheiro",
+        "cartao_credito",
+        "cartao_debito",
+        "link_pagamento",
+        "pix",
+      ],
+      tipo_lancamento: ["abertura", "entrada", "saida", "estorno"],
+    },
   },
 } as const

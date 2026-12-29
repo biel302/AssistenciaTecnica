@@ -19,6 +19,13 @@ const erroDoBancoIgnorado = {
     "Sem .throwOnError() uma falha do banco vira { error } e o código segue como se tivesse gravado. Termine a chamada com .throwOnError().",
 };
 
+const dinheiroQuebrado = {
+  selector:
+    ":matches(CallExpression[callee.name='parseFloat'], CallExpression[callee.property.name=/^(parseFloat|toFixed)$/])",
+  message:
+    "Ponto flutuante perde centavos (0.1 + 0.2). Leia com lerReais() e mostre com escreverReais(), de src/modules/dinheiro.",
+};
+
 export default defineConfig(
   globalIgnores([".next/", ".claude/", "next-env.d.ts", "src/platform/banco.types.ts"]),
   {
@@ -46,7 +53,7 @@ export default defineConfig(
         { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true },
       ],
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
-      "no-restricted-syntax": ["error", testePulado, erroDoBancoIgnorado],
+      "no-restricted-syntax": ["error", testePulado, erroDoBancoIgnorado, dinheiroQuebrado],
     },
   },
 );
