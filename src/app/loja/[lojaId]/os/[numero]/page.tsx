@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Icone } from "@/app/_ui/icone";
+import { escreverTelefone } from "@/modules/telefone";
+import { lerOs, type OsCompleta } from "@/modules/ordem-servico";
+import { emDias, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
+import { textoDaGarantia } from "../situacao";
+import { VoltarParaLista } from "../voltar-para-lista";
+import { ChecklistDaOs } from "./checklist-da-os";
+import { Corrigir } from "./corrigir";
+import { FotosDaOs } from "./fotos-da-os";
+import { Historico } from "./historico";
+import { Itens } from "./itens";
+import { MudarSituacao } from "./mudar-situacao";
+
+export async function generateMetadata({ params }: PageProps<"/loja/[lojaId]/os/[numero]">): Promise<Metadata> {
+  return { title: `OS ${(await params).numero}` };
+}
+
+/** Mensagem pronta para a situação; a pessoa revisa no WhatsApp antes de enviar. */
+function linkDoWhatsApp(os: OsCompleta): string | null {
+  if (!os.clienteTelefone) return null;
+  const recado =
+    os.situacao === "pronta"
+      ? "está pronto para retirada"
+      : os.situacao === "aguardando_aprovacao"
+        ? "já tem orçamento, aguardando a sua aprovação"
+        : `está na situação: ${SITUACOES[os.situacao].nome.toLowerCase()}`;
+  const texto = `Olá, ${os.clienteNome}! Seu aparelho ${os.modelo} (OS ${os.numero}) ${recado}.`;
+  return `https://wa.me/55${os.clienteTelefone}?text=${encodeURIComponent(texto)}`;
+}
+
+export default async function Detalhe({ params, searchParams }: PageProps<"/loja/[lojaId]/os/[numero]">) {
+  const { lojaId, numero: texto } = await params;
+  const { aberta } = await searchParams;
+  const numero = /^\d{1,9}$/.test(texto) ? Number(texto) : null;
+  const os = numero === null ? null : await lerOs(lojaId, numero);
+  if (!os) notFound();
+
+  const alvo = { lojaId, osId: os.id };
+  const garantia = textoDaGarantia(os);
+  const whatsapp = linkDoWhatsApp(os);
+  const semTeste = (momento: "entrada" | "saida") =>
+    os.checklist.every((t) => t.momento !== momento || t.resultado === "nao_testado");
+
+  return (
+    <>
+      <VoltarParaLista lojaId={lojaId} />
+      {aberta !== undefined && os.situacao === "aberta" && (
+        <p role="status" className="aberta-agora">OS {os.numero} aberta. Anote o número para o cliente.</p>
+      )}
+      <div className="cabeca" style={{ marginTop: 4 }}>
+        <div>
+          <h1>OS {os.numero}: {os.modelo}</h1>
+          <p style={{ marginTop: 6 }}>
+            {os.clienteNome}
+            {os.clienteTelefone && `, ${escreverTelefone(os.clienteTelefone)}`}
+            <span className="nota"> · {TIPOS[os.tipoAparelho]}</span>
+          </p>
+        </div>
+        {whatsapp && (
+          <a className="botao" href={whatsapp} target="_blank" rel="noreferrer">Avisar no WhatsApp</a>
+        )}
+      </div>
+
+      <section aria-label="Situação" className={`painel s-${os.situacao}`}>
+        <div className="resumo">
+          <div className="nome">
+            <Icone nome={SITUACOES[os.situacao].icone} tamanho={24} />
+            {SITUACOES[os.situacao].nome}
+          </div>
+          <div>
+            {os.naLoja ? (
+              os.diasNaLoja === 0 ? <strong>Chegou hoje</strong> : <><strong>{emDias(os.diasNaLoja)}</strong> na loja</>
+            ) : (
+              <>Já saiu, <strong>{tempoNaLoja(os.diasNaLoja)}</strong></>
+            )}
+          </div>
+          <div>
+            Garantia: <strong>{garantia.principal}</strong> {garantia.nota}
+          </div>
+        </div>
+        <MudarSituacao
+          os={alvo}
+          situacao={os.situacao}
+          naLoja={os.naLoja}
+          proximas={os.proximas}
+          podeRetirar={os.podeRetirarSemConserto}
+          semTeste={{ entrada: semTeste("entrada"), saida: semTeste("saida") }}
+          total={os.total}
+        />
+      </section>
+
+      <div className="colunas" style={{ marginTop: 32 }}>
+        <div className="larga">
+          <section>
+            <h2>Relato do cliente</h2>
+            <p className="texto">{os.relato}</p>
+            {os.naLoja && (
+              <Corrigir
+                os={alvo}
+                atual={{
+                  modelo: os.modelo,
+                  relato: os.relato,
+                  clienteNome: os.clienteNome,
+                  clienteTelefone: os.clienteTelefone ? escreverTelefone(os.clienteTelefone) : "",
+                }}
+              />
+            )}
+          </section>
+          <Itens os={alvo} itens={os.itens} total={os.total} podeMudar={os.naLoja} />
+          <FotosDaOs os={{ ...alvo, numero: os.numero }} fotos={os.fotos} podeEnviar={os.naLoja} />
+          <ChecklistDaOs os={alvo} testes={os.checklist} entradaAberta={os.situacao === "aberta"} naLoja={os.naLoja} />
+        </div>
+        <section className="estreita">
+          <h2>Histórico</h2>
+          <Historico eventos={os.historico} />
+        </section>
+      </div>
+    </>
+  );
+}

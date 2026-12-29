@@ -2,11 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./banco.types";
-
-function obrigatoria(nome: string, valor: string | undefined): string {
-  if (!valor) throw new Error(`Falta a variável de ambiente ${nome}. Veja .env.example.`);
-  return valor;
-}
+import { configDoBanco } from "./banco-config";
 
 /**
  * Banco com as permissões do usuário logado: ele só enxerga as próprias lojas.
@@ -14,16 +10,19 @@ function obrigatoria(nome: string, valor: string | undefined): string {
  */
 export async function bancoDaSessao() {
   const pote = await cookies();
-  return createServerClient<Database>(
-    obrigatoria("SUPABASE_URL", process.env.SUPABASE_URL),
-    obrigatoria("SUPABASE_PUBLISHABLE_KEY", process.env.SUPABASE_PUBLISHABLE_KEY),
-    {
-      cookies: {
-        getAll: () => pote.getAll(),
-        setAll: (novos) => {
+  const { url, chave, cookieOptions } = configDoBanco();
+  return createServerClient<Database>(url, chave, {
+    cookieOptions,
+    cookies: {
+      getAll: () => pote.getAll(),
+      setAll: (novos) => {
+        try {
           for (const { name, value, options } of novos) pote.set(name, value, options);
-        },
+        } catch {
+          // Durante a renderização o Next não grava cookies. Quem renova a
+          // sessão nesse caso é o proxy, que roda antes da página.
+        }
       },
     },
-  );
+  });
 }

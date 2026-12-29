@@ -1,0 +1,28 @@
+/** O que dizer ao usuário para cada recusa do banco. Um teste confere que nenhuma falta. */
+export const AVISOS: Record<string, string> = {
+  sem_acesso_a_loja: "Você não tem acesso a esta loja.",
+  registro_imutavel: "Este registro não pode ser alterado.",
+  caixa_fechado: "O caixa está fechado. Abra o caixa antes de lançar.",
+  caixa_ja_aberto: "Já existe um caixa aberto nesta loja.",
+  caixa_ja_fechado: "Este caixa já foi fechado.",
+  lancamento_nao_encontrado: "Lançamento não encontrado.",
+  lancamento_nao_estornavel: "Este lançamento não pode ser estornado.",
+  lancamento_ja_estornado: "Este lançamento já foi estornado.",
+  estorno_diferente_do_original: "O estorno precisa ter o mesmo valor do original.",
+  contagem_incompleta: "Informe o valor contado de todas as formas de pagamento.",
+  valor_invalido: "Informe um valor válido.",
+  tipo_invalido: "Escolha entrada ou saída.",
+  os_nasce_aberta: "Toda OS começa como aberta.",
+  os_identidade_imutavel: "O número e a data de abertura da OS não mudam.",
+  os_nao_encontrada: "OS não encontrada.",
+  transicao_invalida: "A situação desta OS mudou. Confira a situação atual e tente de novo.",
+  motivo_obrigatorio: "Informe o motivo.",
+  aparelho_ja_retirado: "O aparelho já saiu da loja. Esta OS não muda mais.",
+  retirada_invalida: "Esta OS não está esperando retirada.",
+  checklist_de_entrada_encerrado: "O checklist de entrada não muda depois que o serviço começa.",
+  item_fora_do_checklist: "Este item não faz parte do checklist deste aparelho.",
+  os_ja_aberta:
+    "A tentativa anterior já tinha sido gravada, com os dados de antes.",
+  ja_tem_loja: "Você já participa de uma loja.",
+  item_nao_encontrado: "Este item já foi removido.",
+};
