@@ -14,7 +14,8 @@
     "test": "vitest run",
     "banco:tipos": "node scripts/tipos-do-banco.mjs",
     "banco:tipos:conferir": "node scripts/tipos-do-banco.mjs --conferir",
-    "verificar": "npm run tipos && npm run lint && npm run banco:tipos:conferir && npm test"
+    "verificar": "npm run tipos && npm run lint && npm run fronteiras && npm run banco:tipos:conferir && npm test",
+    "fronteiras": "depcruise src"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
