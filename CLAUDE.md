@@ -4,7 +4,7 @@ Sistema web para lojas de assistência técnica: ordens de serviço e caixa.
 Next.js, TypeScript e Supabase (Postgres). Textos e nomes de domínio em português.
 
 `npm run verificar` roda tudo o que o CI roda, menos o build. Precisa de um
-Postgres descartável; veja o README.
+Postgres descartável; veja o README. `npm run test:telas` percorre as telas no navegador.
 
 ## Onde cada coisa fica
 
@@ -12,7 +12,8 @@ Postgres descartável; veja o README.
   (saldo, situação da OS, garantia, separação entre lojas).
 - `src/modules/<nome>`: a entrada pública de cada assunto; o interior fica em `lib/`.
 - `src/platform`: acesso ao banco com a sessão do usuário.
-- `src/app`: telas. Chamam módulos, nunca o banco.
+- `src/app`: telas. Chamam módulos, nunca o banco. Recusa nova no banco
+  (`raise exception 'codigo'`) ganha texto em `src/modules/avisos`.
 
 Migração já aplicada em um projeto Supabase não se edita: crie outra. Depois de
 mudar o banco, rode `npm run banco:tipos`.

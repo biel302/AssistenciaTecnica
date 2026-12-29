@@ -29,3 +29,21 @@ jobs:
       - run: npm ci
       - run: npm run verificar
       - run: npm run build
+  telas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run banco:local
+      - run: node scripts/dados-de-exemplo.mjs
+      - run: npm run build
+      - run: npm run test:telas
+      # A tela como estava no momento da falha (os dados são fictícios).
+      - if: failure()
+        run: find test-results -name error-context.md -exec cat {} +

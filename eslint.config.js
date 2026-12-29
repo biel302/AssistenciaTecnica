@@ -27,7 +27,7 @@ const dinheiroQuebrado = {
 };
 
 export default defineConfig(
-  globalIgnores([".next/", ".claude/", "next-env.d.ts", "src/platform/banco.types.ts"]),
+  globalIgnores(["test-results/**", ".next/", ".claude/", "next-env.d.ts", "src/platform/banco.types.ts"]),
   {
     // Comentário eslint-disable não tem efeito: regra errada se corrige aqui, à vista.
     linterOptions: { noInlineConfig: true },
