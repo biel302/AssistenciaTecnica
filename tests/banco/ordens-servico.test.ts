@@ -13,21 +13,28 @@ async function criarCliente(banco: Banco, lojaId: string) {
 
 async function abrirOs(banco: Banco, lojaId: string, tipo = "celular") {
   const { rows } = await banco.query<{ id: string }>(
-    "select public.abrir_os($1, $2, $3, 'Modelo', 'Não liga') as id",
-    [lojaId, await criarCliente(banco, lojaId), tipo],
+    "select id from public.abrir_os($1, $2, 'Modelo', 'Não liga', p_cliente_nome => 'Cliente')",
+    [lojaId, tipo],
   );
   return rows[0]?.id ?? "";
 }
 
-const comOs = (acao: (banco: Banco, lojaId: string, osId: string) => Promise<void>, tipo?: string) =>
+const comOs = (acao: (banco: Banco, lojaId: string, osId: string, usuarioId: string) => Promise<void>, tipo?: string) =>
   desfazendo(async (banco) => {
     const { lojaId, usuarioId } = await criarLoja(banco);
     await entrarComo(banco, usuarioId);
-    await acao(banco, lojaId, await abrirOs(banco, lojaId, tipo));
+    await acao(banco, lojaId, await abrirOs(banco, lojaId, tipo), usuarioId);
   });
 
 async function levarAte(banco: Banco, lojaId: string, osId: string, ...caminho: string[]) {
   for (const situacao of caminho) await banco.query(MUDAR, [lojaId, osId, situacao, "motivo"]);
+}
+
+async function comoIntruso(banco: Banco) {
+  await virarAdministrador(banco);
+  const intruso = await criarLoja(banco);
+  await entrarComo(banco, intruso.usuarioId);
+  return intruso;
 }
 
 test("a garantia conta da entrega, não da abertura", () =>
@@ -165,12 +172,161 @@ test("outra loja não vê a OS, não mexe nela e não usa o cliente dela", () =>
     await virarAdministrador(banco);
     const intruso = await criarLoja(banco);
     await entrarComo(banco, intruso.usuarioId);
-    for (const tabela of ["os_lista", "clientes", "os_historico", "os_checklist"]) {
+    for (const tabela of ["os_lista", "os_contagem", "os_historico_lista", "clientes_busca", "clientes", "os_historico", "os_correcoes", "os_itens", "os_checklist"]) {
       expect((await banco.query(`select from public.${tabela}`)).rows).toHaveLength(0);
     }
     expect(await erroDe(banco, MUDAR, [lojaId, osId, "em_reparo", null])).toContain("sem_acesso_a_loja");
     expect(await erroDe(banco, MUDAR, [intruso.lojaId, osId, "em_reparo", null])).toContain("os_nao_encontrada");
     expect(
-      await erroDe(banco, "select public.abrir_os($1, $2, 'celular', 'M', 'R')", [intruso.lojaId, cliente]),
+      await erroDe(banco, "select public.abrir_os($1, 'celular', 'M', 'R', p_cliente_id => $2)", [intruso.lojaId, cliente]),
     ).toContain("foreign key");
+  }));
+
+test("abrir OS grava cliente e checklist juntos, ou nada", () =>
+  comOs(async (banco, lojaId) => {
+    const abrir = `select numero from public.abrir_os($1, 'desktop', 'PC', 'Não liga', $2,
+      p_cliente_nome => 'Cíntia', p_cliente_telefone => '81905550129')`;
+    expect(await erroDe(banco, abrir, [lojaId, { "Face ID": "defeito" }])).toContain("item_fora_do_checklist");
+    const cintia = "select from public.clientes_busca where busca like '%cintia 8190555%'";
+    expect((await banco.query(cintia)).rows).toHaveLength(0);
+    // O número da tentativa que falhou é reaproveitado.
+    expect((await banco.query(abrir, [lojaId, { Liga: "defeito" }])).rows).toEqual([{ numero: 2 }]);
+    expect((await banco.query(cintia)).rows).toHaveLength(1);
+    const { rows } = await banco.query(
+      `select momento, item, c.resultado from public.os_checklist c join public.ordens_servico o on o.id = c.os_id
+       where o.numero = 2 and c.resultado <> 'nao_testado'`,
+    );
+    expect(rows).toEqual([{ momento: "entrada", item: "Liga", resultado: "defeito" }]);
+  }));
+
+test("peças e serviços somem da conta sem sumir do banco e travam na retirada", () =>
+  comOs(async (banco, lojaId, osId, usuarioId) => {
+    const adicionar = "select public.adicionar_item_os($1, $2, 'peca', 'Tela', $3) as id";
+    const { rows } = await banco.query<{ id: string }>(adicionar, [lojaId, osId, 42000]);
+    const remover = "select public.remover_item_os($1, $2)";
+    expect(await erroDe(banco, adicionar, [lojaId, osId, -1])).toContain("valor_invalido");
+    expect(await erroDe(banco, remover, [lojaId, rows[0]?.id])).toBeNull();
+    expect(await erroDe(banco, remover, [lojaId, rows[0]?.id])).toContain("item_nao_encontrado");
+    expect((await banco.query("select from public.os_itens where removido_por = auth.uid()")).rows).toHaveLength(1);
+    const outro = await banco.query<{ id: string }>(adicionar, [lojaId, osId, 100]);
+    const intruso = await comoIntruso(banco);
+    expect(await erroDe(banco, remover, [intruso.lojaId, outro.rows[0]?.id])).toContain("item_nao_encontrado");
+    await entrarComo(banco, usuarioId);
+    await levarAte(banco, lojaId, osId, "em_reparo", "pronta", "entregue");
+    expect(await erroDe(banco, adicionar, [lojaId, osId, 1])).toContain("aparelho_ja_retirado");
+    expect(await erroDe(banco, remover, [lojaId, outro.rows[0]?.id])).toContain("aparelho_ja_retirado");
+  }));
+
+test("foto só entra e só aparece na OS da própria loja, até a retirada", () =>
+  comOs(async (banco, lojaId, osId, usuarioId) => {
+    const enviar = "insert into storage.objects (bucket_id, name) values ('fotos-os', $1)";
+    const pasta = `${lojaId}/${osId}`;
+    expect(await erroDe(banco, enviar, [`${pasta}/1.jpg`])).toBeNull();
+    for (const errado of [`${lojaId}/outra/1.jpg`, `${pasta}/sub/1.jpg`, "1.jpg"]) {
+      expect(await erroDe(banco, enviar, [errado])).toContain("row-level security");
+    }
+    // Nem quem enviou altera ou apaga: a foto é prova.
+    expect((await banco.query("update storage.objects set name = name || 'x'")).rowCount).toBe(0);
+    expect((await banco.query("delete from storage.objects")).rowCount).toBe(0);
+    await comoIntruso(banco);
+    expect(await erroDe(banco, enviar, [`${pasta}/2.jpg`])).toContain("row-level security");
+    expect((await banco.query("select from storage.objects")).rows).toHaveLength(0);
+    await entrarComo(banco, usuarioId);
+    await levarAte(banco, lojaId, osId, "em_reparo", "pronta", "entregue");
+    expect(await erroDe(banco, enviar, [`${pasta}/3.jpg`])).toContain("row-level security");
+    await virarAdministrador(banco);
+    expect((await banco.query("select public from storage.buckets where id = 'fotos-os'")).rows).toEqual([
+      { public: false },
+    ]);
+  }));
+
+test("corrigir a OS deixa rastro, não desfaz a correção de outra pessoa e trava na retirada", () =>
+  comOs(async (banco, lojaId, osId, usuarioId) => {
+    const corrigir = "select public.corrigir_os($1, $2, p_relato => $3)";
+    const alvo = [lojaId, osId];
+    expect(await erroDe(banco, "select public.corrigir_os($1, $2, p_modelo => 'Moto G84')", alvo)).toBeNull();
+    expect(await erroDe(banco, corrigir, [...alvo, "Tela quebrada"])).toBeNull();
+    expect(await erroDe(banco, corrigir, [...alvo, "Tela quebrada"])).toBeNull();
+    expect(await erroDe(banco, corrigir, [...alvo, " "])).toContain("relato");
+    const { rows } = await banco.query(
+      "select campo, antes, depois, por_nome from public.os_historico_lista where campo is not null order by chave",
+    );
+    expect(rows).toEqual([
+      { campo: "modelo", antes: "Modelo", depois: "Moto G84", por_nome: "Ana" },
+      { campo: "relato", antes: "Não liga", depois: "Tela quebrada", por_nome: "Ana" },
+    ]);
+    expect(await erroDe(banco, "update public.clientes set nome = 'X'")).toContain("permission denied");
+    await banco.query("select public.corrigir_os($1, $2, p_cliente_telefone => '81905550142')", alvo);
+    await banco.query("select public.corrigir_os($1, $2, p_cliente_nome => 'Maria')", alvo);
+    expect((await banco.query("select nome, telefone from public.clientes")).rows).toEqual([
+      { nome: "Maria", telefone: "81905550142" },
+    ]);
+    await virarAdministrador(banco);
+    for (const mexer of ["update public.os_correcoes set antes = 'X'", "delete from public.os_correcoes"]) {
+      expect(await erroDe(banco, mexer)).toContain("registro_imutavel");
+    }
+    const intruso = await comoIntruso(banco);
+    expect(await erroDe(banco, corrigir, [intruso.lojaId, osId, "X"])).toContain("os_nao_encontrada");
+    expect(await erroDe(banco, corrigir, [...alvo, "X"])).toContain("sem_acesso_a_loja");
+    await entrarComo(banco, usuarioId);
+    await levarAte(banco, lojaId, osId, "em_reparo", "pronta", "entregue");
+    expect(await erroDe(banco, corrigir, [...alvo, "X"])).toContain("aparelho_ja_retirado");
+  }));
+
+test("corrigir o cadastro deixa rastro em todas as OS do cliente na loja", () =>
+  comOs(async (banco, lojaId, osId) => {
+    await banco.query(
+      `select public.abrir_os($1, 'celular', 'M', 'R', p_cliente_id =>
+        (select cliente_id from public.ordens_servico where id = $2))`,
+      [lojaId, osId],
+    );
+    await banco.query("select public.corrigir_os($1, $2, p_modelo => 'Só esta', p_cliente_nome => 'Novo')", [lojaId, osId]);
+    const { rows } = await banco.query(
+      `select o.numero, c.campo from public.os_correcoes c join public.ordens_servico o on o.id = c.os_id
+        order by o.numero, c.campo`,
+    );
+    expect(rows).toEqual([
+      { numero: 1, campo: "cliente_nome" },
+      { numero: 1, campo: "modelo" },
+      { numero: 2, campo: "cliente_nome" },
+    ]);
+  }));
+
+test("corrigir o cadastro não troca o nome na OS já encerrada", () =>
+  comOs(async (banco, lojaId, osId) => {
+    await levarAte(banco, lojaId, osId, "em_reparo", "pronta", "entregue");
+    const { rows } = await banco.query<{ id: string }>(
+      `select id from public.abrir_os($1, 'celular', 'M', 'R', p_cliente_id =>
+        (select cliente_id from public.ordens_servico where id = $2))`,
+      [lojaId, osId],
+    );
+    await banco.query("select public.corrigir_os($1, $2, p_cliente_nome => 'Outro nome')", [lojaId, rows[0]?.id]);
+    const nomes = await banco.query("select cliente_nome from public.os_lista order by numero");
+    expect(nomes.rows).toEqual([{ cliente_nome: "Cliente" }, { cliente_nome: "Outro nome" }]);
+    const rastro = await banco.query("select os_id, antes, depois from public.os_correcoes");
+    expect(rastro.rows).toEqual([{ os_id: rows[0]?.id, antes: "Cliente", depois: "Outro nome" }]);
+  }));
+
+test("retirada sem conserto entra no histórico com autor", () =>
+  comOs(async (banco, lojaId, osId) => {
+    await banco.query("select public.mudar_situacao_os($1, $2, 'cancelada', 'Desistiu')", [lojaId, osId]);
+    await banco.query("select public.registrar_retirada_os($1, $2)", [lojaId, osId]);
+    const { rows } = await banco.query(
+      "select situacao, retirada, por_nome from public.os_historico_lista order by chave desc limit 1",
+    );
+    expect(rows).toEqual([{ situacao: "cancelada", retirada: true, por_nome: "Ana" }]);
+  }));
+
+test("repetir o pedido de abertura devolve a mesma OS, e só se for o mesmo pedido", () =>
+  comOs(async (banco, lojaId) => {
+    const abrir = `select numero from public.abrir_os($1, $7, $2, $3, $4, p_cliente_nome => $5,
+      p_cliente_telefone => $6, p_id => '00000000-0000-4000-8000-0000000000aa')`;
+    const pedido: unknown[] = [lojaId, "iPhone 12", "Sem som", { Liga: "funciona" }, "Maria", "81905550142", "celular"];
+    expect((await banco.query(abrir, pedido)).rows).toEqual([{ numero: 2 }]);
+    expect((await banco.query(abrir, pedido)).rows).toEqual([{ numero: 2 }]);
+    for (const [i, outro] of [[1, "Dell"], [2, "Sem imagem"], [3, {}], [4, "José"], [5, "81905550199"], [6, "tablet"]] as const) {
+      expect(await erroDe(banco, abrir, pedido.with(i, outro))).toContain("os_ja_aberta");
+    }
+    const intruso = await comoIntruso(banco);
+    expect(await erroDe(banco, abrir, pedido.with(0, intruso.lojaId))).toContain("duplicate key");
   }));

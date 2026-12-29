@@ -18,7 +18,7 @@ test("usuário não entra sozinho em outra loja", () =>
     const outra = await criarLoja(banco);
     await entrarComo(banco, minha.usuarioId);
     expect(
-      await erroDe(banco, "insert into public.membros values ($1, $2)", [outra.lojaId, minha.usuarioId]),
+      await erroDe(banco, "insert into public.membros values ($1, $2, 'Eu')", [outra.lojaId, minha.usuarioId]),
     ).toContain("permission denied");
   }));
 
@@ -27,4 +27,15 @@ test("sem login não se lê nada", () =>
     await criarLoja(banco);
     await banco.query("set local role anon");
     expect(await erroDe(banco, "select * from public.lojas")).toContain("permission denied");
+  }));
+
+test("quem cadastra a primeira loja vira membro dela, uma vez só", () =>
+  desfazendo(async (banco) => {
+    const usuarioId = "00000000-0000-4000-8000-00000000abcd";
+    await banco.query("insert into auth.users (id) values ($1)", [usuarioId]);
+    await entrarComo(banco, usuarioId);
+    const criar = "select public.criar_loja('Loja Nova', 'Bia')";
+    expect(await erroDe(banco, criar)).toBeNull();
+    expect((await banco.query("select nome from public.membros")).rows).toEqual([{ nome: "Bia" }]);
+    expect(await erroDe(banco, criar)).toContain("ja_tem_loja");
   }));

@@ -43,7 +43,7 @@ export async function criarLoja(banco: Banco) {
   const usuarioId = randomUUID();
   await banco.query("insert into auth.users (id) values ($1)", [usuarioId]);
   await banco.query("insert into public.lojas (id, nome) values ($1, 'Loja')", [lojaId]);
-  await banco.query("insert into public.membros values ($1, $2)", [lojaId, usuarioId]);
+  await banco.query("insert into public.membros values ($1, $2, 'Ana')", [lojaId, usuarioId]);
   return { lojaId, usuarioId };
 }
 
