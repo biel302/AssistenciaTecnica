@@ -9,7 +9,49 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      lojas: {
+        Row: {
+          criada_em: string
+          id: string
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          criada_em?: string
+          id?: string
+          nome: string
+        }
+        Update: {
+          criada_em?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
+      membros: {
+        Row: {
+          loja_id: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          loja_id: string
+          usuario_id: string
+        }
+        Update: {
+          loja_id?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membros_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

@@ -1,0 +1,30 @@
+import { expect, test } from "vitest";
+import { criarLoja, desfazendo, entrarComo, erroDe } from "./ajuda";
+
+test("cada usuário vê só a própria loja e a própria equipe", () =>
+  desfazendo(async (banco) => {
+    const minha = await criarLoja(banco);
+    await criarLoja(banco);
+    await entrarComo(banco, minha.usuarioId);
+    const lojas = await banco.query("select id from public.lojas");
+    const membros = await banco.query("select loja_id, usuario_id from public.membros");
+    expect(lojas.rows).toEqual([{ id: minha.lojaId }]);
+    expect(membros.rows).toEqual([{ loja_id: minha.lojaId, usuario_id: minha.usuarioId }]);
+  }));
+
+test("usuário não entra sozinho em outra loja", () =>
+  desfazendo(async (banco) => {
+    const minha = await criarLoja(banco);
+    const outra = await criarLoja(banco);
+    await entrarComo(banco, minha.usuarioId);
+    expect(
+      await erroDe(banco, "insert into public.membros values ($1, $2)", [outra.lojaId, minha.usuarioId]),
+    ).toContain("permission denied");
+  }));
+
+test("sem login não se lê nada", () =>
+  desfazendo(async (banco) => {
+    await criarLoja(banco);
+    await banco.query("set local role anon");
+    expect(await erroDe(banco, "select * from public.lojas")).toContain("permission denied");
+  }));
