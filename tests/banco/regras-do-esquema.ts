@@ -67,9 +67,11 @@ const REGRAS = [
             and not coalesce(reloptions && array['security_invoker=true','security_invoker=on'], false)))`,
   },
   {
-    motivo: "função security definer que não chama privado.exigir_loja: ela ignora RLS e atende qualquer loja.",
+    // Quem o usuário não consegue chamar (só a chave de serviço) fica de fora.
+    motivo: "função security definer que não chama privado.exigir_loja, exigir_dono ou exigir_administrador: ela ignora RLS e atende qualquer loja.",
     sql: `select proname as alvo from pg_proc where pronamespace = 'public'::regnamespace
-          and prosecdef and prosrc !~ 'perform\\s+privado\\.exigir_loja\\('`,
+          and prosecdef and has_function_privilege('authenticated', oid, 'execute')
+          and prosrc !~ 'perform\\s+privado\\.exigir_(loja|dono|administrador)\\('`,
   },
   {
     motivo: "função security definer sem set search_path = '': pode ser enganada por objeto de mesmo nome.",
