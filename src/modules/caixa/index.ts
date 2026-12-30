@@ -125,8 +125,8 @@ export async function temCaixaAberto(lojaId: string): Promise<boolean> {
   return data.length > 0;
 }
 
-/** O que entrou e o que foi estornado por causa de uma OS. */
-export async function lerRecebimentos(os: { lojaId: string; osId: string }) {
+/** O que entrou e o que foi estornado por causa de uma OS. Quanto falta está em `lerOs`. */
+export async function lerLancamentosDaOs(os: { lojaId: string; osId: string }): Promise<Lancamento[]> {
   const banco = await bancoDaSessao();
   const { data } = await banco
     .from("lancamentos_lista")
@@ -135,8 +135,7 @@ export async function lerRecebimentos(os: { lojaId: string; osId: string }) {
     .eq("os_id", os.osId)
     .order("criado_em", { ascending: false })
     .throwOnError();
-  const lancamentos = data.map(lerLancamento);
-  return { lancamentos, recebido: centavos(lancamentos.reduce((soma, l) => soma + l.valor, 0)) };
+  return data.map(lerLancamento);
 }
 
 /** O banco recusa receber mais do que a OS deve. */

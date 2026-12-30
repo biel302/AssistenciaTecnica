@@ -103,7 +103,8 @@ test("dados da loja: recusa CNPJ errado e muda o papel ao salvar", async ({ page
   await page.getByLabel("CNPJ ou CPF").fill("11.222.333/0001-82");
   await page.getByLabel("Endereço").fill("Rua Nova, 7");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByText("Confira o CNPJ ou CPF")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Confira o CPF ou CNPJ" })).toBeVisible();
+  await expect(page.getByLabel("CNPJ ou CPF")).toBeFocused();
   await page.getByLabel("CNPJ ou CPF").fill("11.222.333/0001-81");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(folha(page)).toContainText("Rua Nova, 7");

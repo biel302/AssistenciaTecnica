@@ -1,11 +1,11 @@
 "use client";
+import { escreverMomentoCurto } from "@/app/_ui/datas";
 import { useState, useTransition } from "react";
 import type { FotoDaOs } from "@/modules/ordem-servico";
 import { enviarFotos } from "../../fotos/fila";
 import { EscolherFotos } from "../escolher-fotos";
 import { Foto } from "../foto";
 import { prepararFotos } from "../fotos";
-import { escreverMomentoCurto } from "../nomes";
 
 export function FotosDaOs({
   os,

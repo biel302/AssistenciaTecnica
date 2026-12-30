@@ -106,7 +106,13 @@ export function MudarSituacao({
 
   return (
     <div ref={area} tabIndex={-1} className="acoes">
-      {!naLoja && <p className="encerrada">O aparelho já saiu da loja. Esta OS não muda mais.</p>}
+      {!naLoja && situacao !== "entregue" && <p className="encerrada">O aparelho já saiu da loja. Esta OS não muda mais.</p>}
+      {!naLoja && situacao === "entregue" && (
+        <p className="encerrada">
+          {falta > 0 && <><strong className="demorando">Falta receber {escreverReais(falta)}.</strong> <a href="#pagamento">Ir para o pagamento</a><br /></>}
+          O aparelho já saiu da loja. Só o pagamento e a nota fiscal ainda podem ser registrados.
+        </p>
+      )}
       {pendente && (
         <form
           className="confirmar"

@@ -1,13 +1,5 @@
 import { bancoDaSessao } from "@/platform/banco";
-
-export interface DadosDaLoja {
-  nome: string;
-  /** Só letras e dígitos. */
-  documento: string | null;
-  /** Só dígitos. */
-  telefone: string | null;
-  endereco: string | null;
-}
+import type { DadosDaLoja } from "./regras";
 
 export async function lerLoja(lojaId: string): Promise<DadosDaLoja> {
   const banco = await bancoDaSessao();

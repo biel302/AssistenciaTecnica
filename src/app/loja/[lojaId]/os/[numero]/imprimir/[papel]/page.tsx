@@ -3,13 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
-import { lerRecebimentos } from "@/modules/caixa";
-import { escreverDocumento } from "@/modules/documento";
+import { souDono } from "@/modules/acesso";
+import { faltamNaLoja } from "@/modules/loja/regras";
 import { lerLoja } from "@/modules/loja";
 import { lerOs } from "@/modules/ordem-servico";
-import { escreverTelefone } from "@/modules/telefone";
+import { EditarLoja } from "../../../../ajustes/dados-da-loja";
 import { BotaoImprimir } from "../botao-imprimir";
-import { EditarLoja } from "../dados-da-loja";
 import { Folha } from "../folha";
 import { ehPapel, impedimento, PAPEIS, type Papel } from "../papeis";
 
@@ -24,18 +23,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Imprimir({ params }: Props) {
   const { lojaId, numero, papel } = await params;
   if (!ehPapel(papel) || !/^\d{1,9}$/.test(numero)) notFound();
-  const [os, loja] = await Promise.all([lerOs(lojaId, Number(numero)), lerLoja(lojaId)]);
+  const [os, loja, dono] = await Promise.all([lerOs(lojaId, Number(numero)), lerLoja(lojaId), souDono(lojaId)]);
   if (!os) notFound();
 
-  const { recebido } = await lerRecebimentos({ lojaId, osId: os.id });
   const motivo = impedimento(papel, os);
   const momento = papel === "checklist-de-entrada" ? "entrada" : papel === "checklist-de-saida" ? "saida" : null;
   const semTeste = momento && os.checklist.every((t) => t.momento !== momento || t.resultado === "nao_testado");
-  const faltam = [
-    !loja.documento && "CNPJ ou CPF",
-    !loja.telefone && "telefone",
-    !loja.endereco && "endereço",
-  ].filter((f) => f !== false);
+  const faltam = faltamNaLoja(loja);
 
   return (
     <>
@@ -63,18 +57,13 @@ export default async function Imprimir({ params }: Props) {
           )}
           <div className="antes-do-papel">
             <BotaoImprimir />
-            <EditarLoja
-              lojaId={lojaId}
-              faltam={faltam}
-              atual={{
-                nome: loja.nome,
-                documento: loja.documento ? escreverDocumento(loja.documento).replace(/^\w+ /, "") : "",
-                telefone: loja.telefone ? escreverTelefone(loja.telefone) : "",
-                endereco: loja.endereco ?? "",
-              }}
-            />
+            {dono ? (
+              <EditarLoja lojaId={lojaId} atual={loja} />
+            ) : (
+              faltam.length > 0 && <span>Falta no cabeçalho da loja: {faltam.join(", ")}. Peça ao dono para completar em Ajustes.</span>
+            )}
           </div>
-          <Folha papel={papel} os={os} loja={loja} recebido={recebido} />
+          <Folha papel={papel} os={os} loja={loja} />
         </>
       )}
     </>

@@ -1,4 +1,5 @@
 "use client";
+import { escreverMomentoCurto } from "@/app/_ui/datas";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Campo } from "@/app/_ui/campo";
@@ -6,10 +7,12 @@ import { useGravacao } from "@/app/_ui/use-gravacao";
 import type { Lancamento } from "@/modules/caixa";
 import type { FormaPagamento } from "@/modules/caixa/regras";
 import { type Centavos, escreverReais, lerReais } from "@/modules/dinheiro";
+import type { Baixa } from "@/modules/ordem-servico";
 import { acaoReceberOs } from "../../caixa/acoes";
 import { EscolherForma } from "../../caixa/escolher-forma";
 import { Movimento } from "../../caixa/movimento";
 import { VALOR_INVALIDO } from "../../caixa/nomes";
+import { BaixarSaldo } from "./baixar-saldo";
 
 export function Receber({
   os,
@@ -17,7 +20,10 @@ export function Receber({
   recebido,
   falta,
   lancamentos,
+  baixas,
   caixaAberto,
+  dono,
+  entregue,
 }: {
   os: { lojaId: string; osId: string };
   total: Centavos;
@@ -25,7 +31,10 @@ export function Receber({
   /** Negativo: recebeu mais do que o total de agora. */
   falta: Centavos;
   lancamentos: Lancamento[];
+  baixas: Baixa[];
   caixaAberto: boolean;
+  dono: boolean;
+  entregue: boolean;
 }) {
   const [forma, setForma] = useState<FormaPagamento>("pix");
   // Null: acompanha o que falta. Só vira texto quando a pessoa digita outro valor.
@@ -41,16 +50,16 @@ export function Receber({
 
   if (total === 0 && lancamentos.length === 0) return null;
   return (
-    <section ref={area} tabIndex={-1} aria-label="Pagamento">
+    <section ref={area} tabIndex={-1} id="pagamento" aria-label="Pagamento">
       <h2>Pagamento</h2>
       <p style={{ marginTop: 8 }}>
         {falta === 0 ? (
-          <strong>Pago: {escreverReais(recebido)}</strong>
+          <strong>{baixas.length > 0 ? "Encerrado" : "Pago"}: {escreverReais(recebido)}</strong>
         ) : falta > 0 ? (
           <><strong>Falta receber {escreverReais(falta)}</strong>{recebido > 0 && `. Já recebido: ${escreverReais(recebido)}`}</>
         ) : (
           <strong className="demorando">
-            Recebido a mais: {escreverReais(falta).replace("-", "")}. Estorne o recebimento e receba o valor certo.
+            Recebido a mais: {escreverReais(falta).replace("-", "")}. {dono ? "Estorne" : "Peça ao dono para estornar"} o recebimento e receba o valor certo.
           </strong>
         )}
       </p>
@@ -88,7 +97,14 @@ export function Receber({
         </form>
       )}
       <p role="alert" className="erro">{aviso}</p>
-      <Movimento lojaId={os.lojaId} lancamentos={lancamentos} podeEstornar={caixaAberto} comLinkDaOs={false} />
+      {falta > 0 && entregue && dono && <BaixarSaldo os={os} falta={falta} />}
+      {baixas.map((b) => (
+        <p key={b.id} style={{ marginTop: 8 }}>
+          Baixa de {escreverReais(b.valor)}: {b.motivo}
+          <span className="nota"> {escreverMomentoCurto(b.em)}{b.por && `, ${b.por}`}</span>
+        </p>
+      ))}
+      <Movimento lojaId={os.lojaId} lancamentos={lancamentos} podeEstornar={caixaAberto && dono} comLinkDaOs={false} />
     </section>
   );
 }

@@ -13,8 +13,13 @@ test("nenhuma tela quebra, de 320 a 1360 px, com uma ou duas lojas", async ({ pa
         sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         topo: innerWidth <= 820 ? (document.querySelector(".trilho")?.clientHeight ?? 0) : 0,
         // Número, telefone e situação lidos em uma linha só.
-        partidos: [...document.querySelectorAll<HTMLElement>(".lista tbody th a, .lista .telefone, .lista .situacao, .itens .valor, .movimento .valor")]
-          .filter((e) => e.offsetHeight > 48 || e.scrollWidth > e.clientWidth + 1)
+        partidos: [...document.querySelectorAll<HTMLElement>(".lista tbody th a, .lista .telefone, .lista .situacao, .itens .valor, .movimento .valor, .pessoas .telefone")]
+          // O texto, e não a célula: ela tem a altura da linha inteira da tabela.
+          .filter((e) => {
+            const texto = document.createRange();
+            texto.selectNodeContents(e);
+            return texto.getBoundingClientRect().height > 48 || e.scrollWidth > e.clientWidth + 1;
+          })
           .filter((e) => getComputedStyle(e).display !== "inline")
           .map((e) => e.textContent),
       }));
@@ -39,13 +44,25 @@ test("nenhuma tela quebra, de 320 a 1360 px, com uma ou duas lojas", async ({ pa
   await page.getByRole("link", { name: /^Caixa de/ }).first().click();
   await expect(page.getByRole("heading", { name: "Conferência" })).toBeVisible();
   await conferir();
+  await page.goto(lista.replace(/\/os$/, "/clientes"));
+  await conferir();
+  await page.getByRole("list").getByRole("link").first().click();
+  await page.getByRole("button", { name: "Corrigir cadastro" }).click();
+  await conferir();
+  await page.goto(lista.replace(/\/os$/, "/ajustes"));
+  await page.getByRole("button", { name: "Convidar para a equipe" }).click();
+  await page.getByRole("button", { name: "Opções de Beto" }).click();
+  await conferir();
   const { rows } = await banco.query<{ id: string }>("insert into public.lojas (nome) values ('Loja do Shopping') returning id");
   try {
-    await banco.query("insert into public.membros select $1, usuario_id, nome from public.membros limit 1", [rows[0]?.id]);
+    await banco.query("insert into public.membros (loja_id, usuario_id, nome, papel) select $1, usuario_id, nome, papel from public.membros where papel = 'dono' and nome = 'Ana' limit 1", [rows[0]?.id]);
     await page.goto(lista);
+    await page.setViewportSize({ width: 1360, height: 800 });
     await expect(page.getByRole("link", { name: "Trocar de loja" })).toBeVisible();
     await conferir();
   } finally {
+    // Membro não se apaga: só aqui, em dados de teste, a trava é desligada.
+    await banco.query("set session_replication_role = replica");
     await banco.query("delete from public.membros where loja_id = $1", [rows[0]?.id]);
     await banco.query("delete from public.lojas where id = $1", [rows[0]?.id]);
     await banco.end();

@@ -13,3 +13,5 @@ export function escreverTelefone(digitos: string): string {
   const partes = /^(\d{2})(\d{4,5})(\d{4})$/.exec(digitos);
   return partes ? `(${partes[1] ?? ""}) ${partes[2] ?? ""}-${partes[3] ?? ""}` : digitos;
 }
+
+export const TELEFONE_INVALIDO = "Confira o telefone: DDD e número, como (81) 90555-0142.";

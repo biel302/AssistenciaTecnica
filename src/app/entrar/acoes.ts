@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { criarLoja, entrar, sair } from "@/modules/acesso";
+import { entrar, sair } from "@/modules/acesso";
 import { tentar } from "@/modules/avisos";
 
 function texto(dados: FormData, campo: string): string {
@@ -21,10 +21,4 @@ export async function acaoEntrar(_: string, dados: FormData): Promise<string> {
 export async function acaoSair(): Promise<void> {
   await sair();
   redirect("/entrar");
-}
-
-export async function acaoCriarLoja(_: string, dados: FormData): Promise<string> {
-  const resultado = await tentar(() => criarLoja(texto(dados, "loja"), texto(dados, "nome")));
-  if (!resultado.ok) return resultado.aviso;
-  redirect("/");
 }

@@ -3,10 +3,9 @@ import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Girando } from "@/app/_ui/espera";
-import type { Filtro } from "@/modules/ordem-servico/regras";
 
 /** Busca enquanto digita, dentro do filtro que a pessoa escolheu (se escolheu um). */
-export function CampoDeBusca({ inicial, filtro }: { inicial: string; filtro: Filtro | null }) {
+export function CampoDeBusca({ inicial, filtro, exemplo }: { inicial: string; filtro: string | null; exemplo: string }) {
   const caminho = usePathname();
   const router = useRouter();
   const [texto, setTexto] = useState(inicial);
@@ -57,7 +56,7 @@ export function CampoDeBusca({ inicial, filtro }: { inicial: string; filtro: Fil
           name="busca"
           value={texto}
           maxLength={100}
-          placeholder="Número, cliente, telefone ou aparelho"
+          placeholder={exemplo}
           autoComplete="off"
           onChange={(e) => {
             const valor = e.target.value;

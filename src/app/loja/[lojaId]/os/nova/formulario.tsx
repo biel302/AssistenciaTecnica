@@ -1,17 +1,19 @@
 "use client";
+import { hoje } from "@/app/_ui/datas";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Campo } from "@/app/_ui/campo";
 import { Icone } from "@/app/_ui/icone";
-import { lerTelefone } from "@/modules/telefone";
+import type { ClienteEncontrado } from "@/modules/clientes";
+import { lerTelefone, TELEFONE_INVALIDO } from "@/modules/telefone";
 import type { ResultadoTeste, TipoAparelho } from "@/modules/ordem-servico/regras";
 import { acaoAbrirOs } from "../acoes";
 import { Checklist, testados } from "../checklist";
 import { EscolherFotos } from "../escolher-fotos";
 import { Foto } from "../foto";
 import { type FotoPronta, prepararFotos } from "../fotos";
-import { DICA_DA_SENHA, hoje, TELEFONE_INVALIDO, TIPOS } from "../nomes";
+import { DICA_DA_SENHA, TIPOS } from "../nomes";
 import { EscolherCliente } from "./escolher-cliente";
 import { enviarFotos } from "../../fotos/fila";
 import { esquecerLista } from "../voltar-para-lista";
@@ -20,13 +22,15 @@ import { apagarRascunho, guardarRascunho, lerRascunho, type Rascunho } from "./r
 interface Props {
   lojaId: string;
   modelos: Record<TipoAparelho, string[]>;
+  /** Quem veio da ficha de um cliente já chega com ele escolhido. */
+  cliente: ClienteEncontrado | null;
 }
 
 type CampoComErro = "cliente" | "telefone" | "modelo" | "relato" | "prazo";
 
-const novo = (): Rascunho => ({
+const novo = (cliente: ClienteEncontrado | null): Rascunho => ({
   id: crypto.randomUUID(),
-  cliente: { tipo: "novo", nome: "", telefone: "" },
+  cliente: cliente ? { tipo: "cadastrado", dados: cliente } : { tipo: "novo", nome: "", telefone: "" },
   tipo: "celular",
   modelo: "",
   relato: "",
@@ -38,10 +42,15 @@ const novo = (): Rascunho => ({
 
 const semAssinatura = () => () => undefined;
 
+/** Um rascunho por cliente escolhido: vir da ficha de um não mexe no que se digitava para outro. */
+function chaveDoRascunho({ lojaId, cliente }: Pick<Props, "lojaId" | "cliente">): string {
+  return cliente ? `${lojaId}:${cliente.id}` : lojaId;
+}
+
 /** Lê o rascunho uma vez por visita: depois disso, quem manda é o formulário. */
-function criarLeitor(lojaId: string) {
+function criarLeitor(chave: string) {
   let lido: Rascunho | null | undefined;
-  return () => (lido === undefined ? (lido = lerRascunho(lojaId)) : lido);
+  return () => (lido === undefined ? (lido = lerRascunho(chave)) : lido);
 }
 
 /**
@@ -49,7 +58,7 @@ function criarLeitor(lojaId: string) {
  * não, segue o que veio do servidor, sem perder o que já foi digitado durante a carga.
  */
 export function FormularioNovaOs(props: Props) {
-  const [ler] = useState(() => criarLeitor(props.lojaId));
+  const [ler] = useState(() => criarLeitor(chaveDoRascunho(props)));
   const guardado = useSyncExternalStore(semAssinatura, ler, () => null);
   const [vez, setVez] = useState(0);
   return (
@@ -60,7 +69,7 @@ export function FormularioNovaOs(props: Props) {
       guardado={vez === 0 ? guardado : null}
       recomecou={vez > 0}
       aoRecomecar={() => {
-        apagarRascunho(props.lojaId);
+        apagarRascunho(chaveDoRascunho(props));
         setVez(vez + 1);
       }}
     />
@@ -79,9 +88,10 @@ function faltas({ cliente, modelo, relato, prazo }: Rascunho): Partial<Record<Ca
   };
 }
 
-function Formulario({ lojaId, modelos, lerGuardado, guardado, recomecou, aoRecomecar }: Props & { lerGuardado: () => Rascunho | null; guardado: Rascunho | null; recomecou: boolean; aoRecomecar: () => void }) {
+function Formulario({ lojaId, modelos, cliente: escolhido, lerGuardado, guardado, recomecou, aoRecomecar }: Props & { lerGuardado: () => Rascunho | null; guardado: Rascunho | null; recomecou: boolean; aoRecomecar: () => void }) {
   const router = useRouter();
-  const [dados, setDados] = useState(() => guardado ?? novo());
+  const rascunho = chaveDoRascunho({ lojaId, cliente: escolhido });
+  const [dados, setDados] = useState(() => guardado ?? novo(escolhido));
   const [recuperado, setRecuperado] = useState(guardado !== null);
   const [fotos, setFotos] = useState<(FotoPronta & { previa: string })[]>([]);
   // Fora do rascunho, que fica guardado no navegador.
@@ -107,7 +117,7 @@ function Formulario({ lojaId, modelos, lerGuardado, guardado, recomecou, aoRecom
     setJaAberta(null);
     const atual = { ...dados, ...parte };
     setDados(atual);
-    guardarRascunho(lojaId, atual);
+    guardarRascunho(rascunho, atual);
   }
 
   // O React não vê o que foi digitado antes de a página terminar de carregar.
@@ -119,7 +129,8 @@ function Formulario({ lojaId, modelos, lerGuardado, guardado, recomecou, aoRecom
       return typeof valor === "string" ? valor : "";
     };
     if (ler("senha")) setSenha(ler("senha"));
-    const cliente = { tipo: "novo", nome: ler("cliente"), telefone: ler("telefone") } as const;
+    const nome = ler("cliente");
+    const telefone = ler("telefone");
     const textos = {
       modelo: ler("modelo"),
       relato: ler("relato"),
@@ -128,8 +139,8 @@ function Formulario({ lojaId, modelos, lerGuardado, guardado, recomecou, aoRecom
       prazo: ler("prazo"),
     };
     // Um rascunho guardado vale mais do que as primeiras letras digitadas agora.
-    if (lerGuardado() === null && [cliente.nome, cliente.telefone, ...Object.values(textos)].some(Boolean)) {
-      mudar({ cliente, ...textos });
+    if (lerGuardado() === null && [nome, telefone, ...Object.values(textos)].some(Boolean)) {
+      mudar({ ...textos, ...(cliente.tipo === "novo" && { cliente: { tipo: "novo", nome, telefone } }) });
     }
   });
   useEffect(() => { adotarDigitado(); }, []);
@@ -181,7 +192,7 @@ function Formulario({ lojaId, modelos, lerGuardado, guardado, recomecou, aoRecom
           setAviso(aberta.aviso);
           return;
         }
-        apagarRascunho(lojaId);
+        apagarRascunho(rascunho);
         esquecerLista();
         enviarFotos({ lojaId, osId: aberta.valor.id, numero: aberta.valor.numero }, fotos);
         router.replace(`/loja/${lojaId}/os/${aberta.valor.numero}?aberta=1`);

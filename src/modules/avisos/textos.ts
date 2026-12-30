@@ -1,4 +1,4 @@
-/** O que dizer ao usuário para cada recusa do banco. Um teste confere que nenhuma falta. */
+/** O que dizer ao usuário para cada recusa do banco, da função "acesso" e da troca de senha. Um teste confere que nenhuma falta. */
 export const AVISOS: Record<string, string> = {
   sem_acesso_a_loja: "Você não tem acesso a esta loja.",
   registro_imutavel: "Este registro não pode ser alterado.",
@@ -27,6 +27,28 @@ export const AVISOS: Record<string, string> = {
   os_ja_aberta:
     "A tentativa anterior já tinha sido gravada, com os dados de antes.",
   prazo_invalido: "O prazo precisa ficar entre a abertura da OS e um ano depois dela.",
-  ja_tem_loja: "Você já participa de uma loja.",
+  so_o_dono: "Só o dono da loja pode fazer isto.",
+  so_o_administrador: "Só a administração do sistema pode fazer isto.",
+  email_ja_cadastrado: "Este e-mail já tem uma conta. Escolha “Já tenho conta” e entre com a senha dela.",
+  email_invalido: "Confira o e-mail.",
+  senha_curta: "A senha precisa ter pelo menos 8 caracteres.",
+  senha_longa: "Use uma senha mais curta, de até 72 caracteres.",
+  senha_fraca: "Esta senha é fácil de adivinhar. Escolha outra.",
+  senha_atual_errada: "A senha atual não confere.",
+  senha_repetida: "A senha nova precisa ser diferente da atual.",
+  link_invalido: "Este link não é válido. Confira se ele foi copiado inteiro ou peça outro.",
+  link_ja_usado: "Este link já foi usado. Se foi você, entre com o seu e-mail e senha.",
+  link_vencido: "Este link venceu ou foi cancelado. Peça outro a quem enviou.",
+  ja_participa: "Você já faz parte da equipe desta loja. O convite continua valendo para outra pessoa.",
+  membro_nao_encontrado: "Esta pessoa não está mais na equipe.",
+  senha_fora_do_alcance:
+    "Você só pode trocar a senha de funcionário que trabalha apenas nesta loja e não era dono nos últimos 30 dias. Para os outros casos, peça à administração do sistema.",
+  loja_sem_dono: "A loja precisa de pelo menos um dono. Torne outra pessoa dona antes.",
+  baixa_antes_da_entrega: "Só dá para dar baixa no saldo de uma OS entregue.",
+  nada_a_receber: "Esta OS não tem mais nada a receber.",
   item_nao_encontrado: "Este item já foi removido.",
+  cliente_nao_encontrado: "Cliente não encontrado.",
+  documento_de_outro_cliente: "Outro cliente da loja já tem este CPF ou CNPJ. Procure por ele na lista de clientes.",
+  nota_ja_registrada: "Esta nota já está registrada nesta OS.",
+  nota_nao_encontrada: "Esta nota já foi removida.",
 };

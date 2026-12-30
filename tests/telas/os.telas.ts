@@ -254,7 +254,7 @@ test("foto com a sessão vencida avisa sem derrubar a tela", async ({ page, cont
   await expect(page.getByRole("heading", { name: /Foto sem sessão/ })).toBeVisible();
 });
 
-test("depois de entregar, o foco fica na situação; ao sair, o rascunho some", async ({ page }) => {
+test("depois de entregar, o foco fica na situação; ao sair, o rascunho some", async ({ page }, { project }) => {
   await entrar(page);
   await abrirOs(page, "Foco");
   await page.getByRole("button", { name: "Cancelar OS" }).click();
@@ -265,7 +265,9 @@ test("depois de entregar, o foco fica na situação; ao sair, o rascunho some", 
   await page.getByRole("link", { name: "Ordens de serviço" }).last().click();
   await page.getByRole("link", { name: "Nova OS" }).click();
   await page.getByLabel("Marca e modelo").fill("Rascunho");
-  await page.getByRole("button", { name: "Sair" }).click();
+  // No celular a saída fica em Ajustes.
+  if (project.name === "celular") await page.getByRole("link", { name: "Ajustes" }).click();
+  await page.getByRole("button", { name: "Sair" }).first().click();
   await expect(page).toHaveURL(/\/entrar$/);
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
@@ -297,8 +299,10 @@ test("rede que cai no meio do envio não perde as fotos", async ({ page, context
   let envios = 0;
   await page.route("**/fotos", async (rota) => {
     envios += 1;
-    if (envios === 2) await context.setOffline(true);
-    await rota.continue();
+    if (envios !== 2) return rota.continue();
+    await context.setOffline(true);
+    // O pedido que já estava saindo cai junto: sem isto, às vezes ele ainda passava.
+    await rota.abort("internetdisconnected");
   });
   await page.getByLabel("Tirar ou escolher fotos").setInputFiles([1, 2, 3].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: foto })));
   await expect(page.getByText("2 fotos não foram enviadas")).toBeVisible();

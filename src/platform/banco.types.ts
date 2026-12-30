@@ -235,8 +235,22 @@ export type Database = {
             foreignKeyName: "lancamentos_loja_id_os_id_fkey"
             columns: ["loja_id", "os_id"]
             isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
             referencedRelation: "os_lista"
             referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
           },
         ]
       }
@@ -273,19 +287,28 @@ export type Database = {
       }
       membros: {
         Row: {
+          deixou_de_ser_dono_em: string | null
           loja_id: string
           nome: string
+          papel: Database["public"]["Enums"]["papel"]
+          removido_em: string | null
           usuario_id: string
         }
         ComputedFields: never
         Insert: {
+          deixou_de_ser_dono_em?: string | null
           loja_id: string
           nome: string
+          papel: Database["public"]["Enums"]["papel"]
+          removido_em?: string | null
           usuario_id: string
         }
         Update: {
+          deixou_de_ser_dono_em?: string | null
           loja_id?: string
           nome?: string
+          papel?: Database["public"]["Enums"]["papel"]
+          removido_em?: string | null
           usuario_id?: string
         }
         Relationships: [
@@ -372,7 +395,7 @@ export type Database = {
             foreignKeyName: "ordens_servico_loja_id_cliente_id_fkey"
             columns: ["loja_id", "cliente_id"]
             isOneToOne: false
-            referencedRelation: "clientes_busca"
+            referencedRelation: "clientes_lista"
             referencedColumns: ["loja_id", "id"]
           },
           {
@@ -381,6 +404,66 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lojas"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      os_baixas: {
+        Row: {
+          em: string
+          id: string
+          loja_id: string
+          motivo: string
+          os_id: string
+          por: string
+          valor_centavos: number
+        }
+        ComputedFields: never
+        Insert: {
+          em?: string
+          id?: string
+          loja_id: string
+          motivo: string
+          os_id: string
+          por?: string
+          valor_centavos: number
+        }
+        Update: {
+          em?: string
+          id?: string
+          loja_id?: string
+          motivo?: string
+          os_id?: string
+          por?: string
+          valor_centavos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
           },
         ]
       }
@@ -416,6 +499,13 @@ export type Database = {
             columns: ["loja_id", "os_id", "tipo_aparelho"]
             isOneToOne: false
             referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id", "tipo_aparelho"]
+          },
+          {
+            foreignKeyName: "os_checklist_loja_id_os_id_tipo_aparelho_fkey"
+            columns: ["loja_id", "os_id", "tipo_aparelho"]
+            isOneToOne: false
+            referencedRelation: "os_a_receber"
             referencedColumns: ["loja_id", "id", "tipo_aparelho"]
           },
           {
@@ -478,8 +568,22 @@ export type Database = {
             foreignKeyName: "os_correcoes_loja_id_os_id_fkey"
             columns: ["loja_id", "os_id"]
             isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_correcoes_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
             referencedRelation: "os_lista"
             referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_correcoes_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
           },
         ]
       }
@@ -527,8 +631,22 @@ export type Database = {
             foreignKeyName: "os_historico_loja_id_os_id_fkey"
             columns: ["loja_id", "os_id"]
             isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_historico_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
             referencedRelation: "os_lista"
             referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_historico_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
           },
         ]
       }
@@ -582,8 +700,91 @@ export type Database = {
             foreignKeyName: "os_itens_loja_id_os_id_fkey"
             columns: ["loja_id", "os_id"]
             isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_itens_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
             referencedRelation: "os_lista"
             referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_itens_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
+          },
+        ]
+      }
+      os_notas: {
+        Row: {
+          id: string
+          link: string | null
+          loja_id: string
+          numero: string
+          os_id: string
+          registrada_em: string
+          registrada_por: string
+          removida_em: string | null
+          removida_por: string | null
+          tipo: Database["public"]["Enums"]["tipo_nota"]
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          link?: string | null
+          loja_id: string
+          numero: string
+          os_id: string
+          registrada_em?: string
+          registrada_por?: string
+          removida_em?: string | null
+          removida_por?: string | null
+          tipo: Database["public"]["Enums"]["tipo_nota"]
+        }
+        Update: {
+          id?: string
+          link?: string | null
+          loja_id?: string
+          numero?: string
+          os_id?: string
+          registrada_em?: string
+          registrada_por?: string
+          removida_em?: string | null
+          removida_por?: string | null
+          tipo?: Database["public"]["Enums"]["tipo_nota"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_notas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_notas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_notas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_notas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
           },
         ]
       }
@@ -616,8 +817,22 @@ export type Database = {
             foreignKeyName: "os_senhas_loja_id_os_id_fkey"
             columns: ["loja_id", "os_id"]
             isOneToOne: true
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_senhas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: true
             referencedRelation: "os_lista"
             referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_senhas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: true
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
           },
         ]
       }
@@ -664,28 +879,46 @@ export type Database = {
           },
         ]
       }
-      clientes_busca: {
+      clientes_lista: {
         Row: {
           busca: string | null
+          cpf_cnpj: string | null
+          email: string | null
           id: string | null
           loja_id: string | null
+          na_loja: number | null
           nome: string | null
+          ordem: string | null
           telefone: string | null
+          total_os: number | null
+          ultima_os_em: string | null
         }
         ComputedFields: never
         Insert: {
           busca?: never
+          cpf_cnpj?: string | null
+          email?: string | null
           id?: string | null
           loja_id?: string | null
+          na_loja?: never
           nome?: string | null
+          ordem?: never
           telefone?: string | null
+          total_os?: never
+          ultima_os_em?: never
         }
         Update: {
           busca?: never
+          cpf_cnpj?: string | null
+          email?: string | null
           id?: string | null
           loja_id?: string | null
+          na_loja?: never
           nome?: string | null
+          ordem?: never
           telefone?: string | null
+          total_os?: never
+          ultima_os_em?: never
         }
         Relationships: [
           {
@@ -766,8 +999,117 @@ export type Database = {
             foreignKeyName: "lancamentos_loja_id_os_id_fkey"
             columns: ["loja_id", "os_id"]
             isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
             referencedRelation: "os_lista"
             referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "lancamentos_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
+          },
+        ]
+      }
+      os_a_receber: {
+        Row: {
+          aberta_em: string | null
+          acessorios: string | null
+          busca: string | null
+          cliente_id: string | null
+          cliente_nome: string | null
+          cliente_telefone: string | null
+          dias_na_loja: number | null
+          falta_centavos: number | null
+          garantia_ate: string | null
+          garantia_dias_restantes: number | null
+          id: string | null
+          loja_id: string | null
+          modelo: string | null
+          motivo_situacao: string | null
+          numero: number | null
+          numero_serie: string | null
+          prazo: string | null
+          prazo_dias_restantes: number | null
+          relato: string | null
+          retirado_em: string | null
+          situacao: Database["public"]["Enums"]["situacao_os"] | null
+          tipo_aparelho: Database["public"]["Enums"]["tipo_aparelho"] | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ordens_servico_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      os_a_receber_total: {
+        Row: {
+          falta_centavos: number | null
+          loja_id: string | null
+          quantas: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ordens_servico_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      os_baixas_lista: {
+        Row: {
+          em: string | null
+          id: string | null
+          loja_id: string | null
+          motivo: string | null
+          os_id: string | null
+          por_nome: string | null
+          valor_centavos: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_a_receber"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_lista"
+            referencedColumns: ["loja_id", "id"]
+          },
+          {
+            foreignKeyName: "os_baixas_loja_id_os_id_fkey"
+            columns: ["loja_id", "os_id"]
+            isOneToOne: false
+            referencedRelation: "os_saldos"
+            referencedColumns: ["loja_id", "os_id"]
           },
         ]
       }
@@ -842,6 +1184,26 @@ export type Database = {
           },
         ]
       }
+      os_saldos: {
+        Row: {
+          baixado_centavos: number | null
+          falta_centavos: number | null
+          loja_id: string | null
+          os_id: string | null
+          recebido_centavos: number | null
+          total_centavos: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ordens_servico_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       abrir_caixa: {
@@ -869,6 +1231,10 @@ export type Database = {
           numero: number
         }[]
       }
+      aceitar_convite: {
+        Args: { p_nome: string; p_token: string }
+        Returns: string
+      }
       adicionar_item_os: {
         Args: {
           p_descricao: string
@@ -878,6 +1244,39 @@ export type Database = {
           p_valor_centavos: number
         }
         Returns: string
+      }
+      baixar_saldo_os: {
+        Args: { p_loja_id: string; p_motivo: string; p_os_id: string }
+        Returns: undefined
+      }
+      cancelar_link: { Args: { p_id: string }; Returns: undefined }
+      conferir_link: {
+        Args: { p_token: string }
+        Returns: {
+          finalidade: string
+          loja_nome: string
+          pessoa_nome: string
+        }[]
+      }
+      consumir_link_de_senha: { Args: { p_token: string }; Returns: string }
+      convites_de_loja: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          criado_em: string
+          expira_em: string
+          id: string
+        }[]
+      }
+      corrigir_cliente: {
+        Args: {
+          p_cliente_id: string
+          p_cpf_cnpj?: string
+          p_email?: string
+          p_loja_id: string
+          p_nome?: string
+          p_telefone?: string
+        }
+        Returns: undefined
       }
       corrigir_os: {
         Args: {
@@ -894,8 +1293,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      criar_convite: { Args: { p_loja_id: string }; Returns: string }
+      criar_convite_de_loja: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       criar_loja: {
-        Args: { p_nome: string; p_seu_nome: string }
+        Args: { p_nome: string; p_seu_nome: string; p_token: string }
         Returns: string
       }
       estornar_lancamento: {
@@ -904,6 +1308,10 @@ export type Database = {
       }
       fechar_caixa: {
         Args: { p_contado: Json; p_loja_id: string }
+        Returns: string
+      }
+      gerar_link_de_senha: {
+        Args: { p_loja_id: string; p_usuario_id: string }
         Returns: string
       }
       lancar_no_caixa: {
@@ -916,6 +1324,35 @@ export type Database = {
           p_valor_centavos: number
         }
         Returns: string
+      }
+      links_da_equipe: {
+        Args: { p_loja_id: string }
+        Returns: {
+          criado_em: string
+          expira_em: string
+          id: string
+          para_nome: string
+          por_nome: string
+          usado_em: string
+        }[]
+      }
+      lojas_da_plataforma: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          criada_em: string
+          dono_id: string
+          dono_nome: string
+          loja_id: string
+          loja_nome: string
+        }[]
+      }
+      mudar_papel: {
+        Args: {
+          p_loja_id: string
+          p_papel: Database["public"]["Enums"]["papel"]
+          p_usuario_id: string
+        }
+        Returns: undefined
       }
       mudar_situacao_os: {
         Args: {
@@ -933,6 +1370,16 @@ export type Database = {
           p_loja_id: string
           p_os_id: string
           p_valor_centavos: number
+        }
+        Returns: string
+      }
+      registrar_nota_os: {
+        Args: {
+          p_link?: string
+          p_loja_id: string
+          p_numero: string
+          p_os_id: string
+          p_tipo: Database["public"]["Enums"]["tipo_nota"]
         }
         Returns: string
       }
@@ -954,6 +1401,16 @@ export type Database = {
         Args: { p_item_id: string; p_loja_id: string }
         Returns: undefined
       }
+      remover_membro: {
+        Args: { p_loja_id: string; p_usuario_id: string }
+        Returns: undefined
+      }
+      remover_nota_os: {
+        Args: { p_loja_id: string; p_nota_id: string }
+        Returns: undefined
+      }
+      reservar_conta: { Args: { p_token: string }; Returns: undefined }
+      sou_administrador: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       forma_pagamento:
@@ -963,6 +1420,7 @@ export type Database = {
         | "link_pagamento"
         | "pix"
       momento_checklist: "entrada" | "saida"
+      papel: "dono" | "funcionario"
       resultado_teste: "nao_testado" | "funciona" | "defeito"
       situacao_os:
         | "aberta"
@@ -976,6 +1434,7 @@ export type Database = {
       tipo_aparelho: "celular" | "tablet" | "notebook" | "desktop" | "outro"
       tipo_item: "peca" | "servico"
       tipo_lancamento: "abertura" | "entrada" | "saida" | "estorno"
+      tipo_nota: "servico" | "produto"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1111,6 +1570,7 @@ export const Constants = {
         "pix",
       ],
       momento_checklist: ["entrada", "saida"],
+      papel: ["dono", "funcionario"],
       resultado_teste: ["nao_testado", "funciona", "defeito"],
       situacao_os: [
         "aberta",
@@ -1125,6 +1585,7 @@ export const Constants = {
       tipo_aparelho: ["celular", "tablet", "notebook", "desktop", "outro"],
       tipo_item: ["peca", "servico"],
       tipo_lancamento: ["abertura", "entrada", "saida", "estorno"],
+      tipo_nota: ["servico", "produto"],
     },
   },
 } as const

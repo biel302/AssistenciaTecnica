@@ -1,7 +1,8 @@
+import { escreverDia } from "@/app/_ui/datas";
 import { Icone } from "@/app/_ui/icone";
 import type { ResumoDaOs } from "@/modules/ordem-servico";
 import type { SituacaoOs } from "@/modules/ordem-servico/regras";
-import { emDias, escreverDia, SITUACOES } from "./nomes";
+import { emDias, SITUACOES } from "./nomes";
 
 export function Situacao({ situacao }: { situacao: SituacaoOs }) {
   const { nome, icone } = SITUACOES[situacao];

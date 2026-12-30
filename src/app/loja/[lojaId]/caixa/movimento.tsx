@@ -1,11 +1,11 @@
 "use client";
+import { escreverMomentoCurto } from "@/app/_ui/datas";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Campo } from "@/app/_ui/campo";
 import { useGravacao } from "@/app/_ui/use-gravacao";
 import type { Lancamento } from "@/modules/caixa";
 import { escreverReais } from "@/modules/dinheiro";
-import { escreverMomentoCurto } from "../os/nomes";
 import { acaoEstornar } from "./acoes";
 import { NOMES_DAS_FORMAS, TIPOS_DE_LANCAMENTO } from "./nomes";
 

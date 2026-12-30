@@ -172,7 +172,7 @@ test("outra loja não vê a OS, não mexe nela e não usa o cliente dela", () =>
     await virarAdministrador(banco);
     const intruso = await criarLoja(banco);
     await entrarComo(banco, intruso.usuarioId);
-    for (const tabela of ["os_lista", "os_contagem", "os_historico_lista", "clientes_busca", "clientes", "os_historico", "os_correcoes", "os_itens", "os_checklist"]) {
+    for (const tabela of ["os_lista", "os_contagem", "os_historico_lista", "clientes_lista", "clientes", "os_historico", "os_correcoes", "os_itens", "os_checklist"]) {
       expect((await banco.query(`select from public.${tabela}`)).rows).toHaveLength(0);
     }
     expect(await erroDe(banco, MUDAR, [lojaId, osId, "em_reparo", null])).toContain("sem_acesso_a_loja");
@@ -187,7 +187,7 @@ test("abrir OS grava cliente e checklist juntos, ou nada", () =>
     const abrir = `select numero from public.abrir_os($1, 'desktop', 'PC', 'Não liga', $2,
       p_cliente_nome => 'Cíntia', p_cliente_telefone => '81905550129')`;
     expect(await erroDe(banco, abrir, [lojaId, { "Face ID": "defeito" }])).toContain("item_fora_do_checklist");
-    const cintia = "select from public.clientes_busca where busca like '%cintia 8190555%'";
+    const cintia = "select from public.clientes_lista where busca like '%cintia 8190555%'";
     expect((await banco.query(cintia)).rows).toHaveLength(0);
     // O número da tentativa que falhou é reaproveitado.
     expect((await banco.query(abrir, [lojaId, { Liga: "defeito" }])).rows).toEqual([{ numero: 2 }]);

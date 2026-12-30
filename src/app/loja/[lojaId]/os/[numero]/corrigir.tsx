@@ -18,7 +18,7 @@ export function Corrigir({ os, atual }: { os: { lojaId: string; osId: string }; 
   // Só o que a pessoa mudou é enviado: o resto pode ter sido corrigido em outra tela.
   const [mudou, setMudou] = useState<Partial<Dados> | null>(null);
   const jaAbriu = useRef(false);
-  const { gravando, aviso, setAviso, gravar } = useGravacao();
+  const { gravando, aviso, erroDe, setAviso, gravar } = useGravacao();
   const fechar = () => {
     setAviso("");
     setMudou(null);
@@ -60,7 +60,7 @@ export function Corrigir({ os, atual }: { os: { lojaId: string; osId: string }; 
       <Campo rotulo="Acessórios deixados">{(a) => <input {...a} maxLength={500} autoComplete="off" {...campo("acessorios")} />}</Campo>
       <Campo rotulo="Prazo combinado">{(a) => <input {...a} type="date" {...campo("prazo")} />}</Campo>
       <Campo rotulo="Nome do cliente">{(a) => <input {...a} maxLength={120} {...campo("clienteNome")} />}</Campo>
-      <Campo rotulo="Telefone com DDD">{(a) => <input {...a} type="tel" maxLength={20} {...campo("clienteTelefone")} />}</Campo>
+      <Campo rotulo="Telefone com DDD" erro={erroDe("telefone_invalido")}>{(a) => <input {...a} type="tel" maxLength={20} {...campo("clienteTelefone")} />}</Campo>
       <p className="nota">
         O valor anterior fica no histórico. Nome e telefone mudam também nas outras OS deste cliente que estão na loja.
       </p>

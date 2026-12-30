@@ -12,6 +12,8 @@ export function padroesDeBusca(texto: string): string[] {
     .trim()
     // "OS 12000" e "#12000" são o número da OS.
     .replace(/^(?:os|#)\s*#?(?=\d+$)/, "");
+  // O banco guarda CPF e CNPJ sem pontuação.
+  if (/^[\da-z]{2,3}(?:\.[\da-z]{3}){2}(?:\/[\da-z]{4})?-\d{2}$/.test(limpo)) return [`%${limpo.replace(/[./-]/g, "")}%`];
   const palavras = /^[\d\s()+-]+$/.test(limpo) ? [digitosDoTelefone(limpo)] : limpo.split(/\s+/);
   return palavras.filter(Boolean).map((p) => `%${p.replace(/[\\%_]/g, "\\$&")}%`);
 }

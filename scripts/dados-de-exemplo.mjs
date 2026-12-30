@@ -14,18 +14,31 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(local.API_URL)) {
 const banco = new pg.Client(local.DB_URL);
 await banco.connect();
 
-const LOGIN = { email: "ana@exemplo.test", password: "senha-de-teste" };
-const resposta = await fetch(`${local.API_URL}/auth/v1/admin/users`, {
-  method: "POST",
-  headers: { apikey: local.SERVICE_ROLE_KEY, authorization: `Bearer ${local.SERVICE_ROLE_KEY}`, "content-type": "application/json" },
-  body: JSON.stringify({ ...LOGIN, email_confirm: true }),
-});
-if (!resposta.ok) throw new Error(`Usuário não criado: ${await resposta.text()}. Rode "npx supabase db reset" antes.`);
-const { id: usuario } = await resposta.json();
+const SENHA = "senha-de-teste";
+async function criarUsuario(email) {
+  const resposta = await fetch(`${local.API_URL}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: { apikey: local.SERVICE_ROLE_KEY, authorization: `Bearer ${local.SERVICE_ROLE_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ email, password: SENHA, email_confirm: true }),
+  });
+  if (!resposta.ok) throw new Error(`Usuário não criado: ${await resposta.text()}. Rode "npx supabase db reset" antes.`);
+  return (await resposta.json()).id;
+}
+const [ana, beto, operador] = await Promise.all(["ana", "beto", "operador"].map((n) => criarUsuario(`${n}@exemplo.test`)));
 
 await banco.query("begin");
-await banco.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: usuario, role: "authenticated" })]);
-const { rows: [{ loja }] } = await banco.query("select public.criar_loja('Loja Centro', 'Ana') as loja");
+const virar = (usuario) =>
+  banco.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: usuario, role: "authenticated" })]);
+const pedir = async (sql, valores = []) => (await banco.query(sql, valores)).rows[0].v;
+await banco.query("insert into privado.administradores values ($1)", [operador]);
+await virar(operador);
+const conviteDeLoja = await pedir("select public.criar_convite_de_loja() as v");
+await virar(ana);
+const loja = await pedir("select public.criar_loja('Loja Centro', 'Ana', $1) as v", [conviteDeLoja]);
+const conviteDeEquipe = await pedir("select public.criar_convite($1) as v", [loja]);
+await virar(beto);
+await banco.query("select public.aceitar_convite($1, 'Beto')", [conviteDeEquipe]);
+await virar(ana);
 await banco.query(
   "update public.lojas set ultimo_numero_os = 11000, cpf_cnpj = '11222333000181', telefone = '8135550142', endereco = 'Rua do Exemplo, 100, Centro, Recife - PE' where id = $1",
   [loja],
@@ -78,4 +91,4 @@ await banco.query("commit");
 await banco.query("analyze");
 await banco.end();
 writeFileSync(".env.local", `SUPABASE_URL=${local.API_URL}\nSUPABASE_PUBLISHABLE_KEY=${local.PUBLISHABLE_KEY}\n`);
-console.log(`${quantidade} OS criadas. Entre com ${LOGIN.email} / ${LOGIN.password}`);
+console.log(`${quantidade} OS criadas. Senha ${SENHA} para ana@exemplo.test (dona), beto@exemplo.test (funcionário) e operador@exemplo.test (administração).`);

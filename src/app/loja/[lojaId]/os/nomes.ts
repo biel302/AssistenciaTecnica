@@ -69,53 +69,16 @@ export function tempoNaLoja(dias: number): string {
   return dias === 0 ? "no mesmo dia" : `ficou ${emDias(dias)}`;
 }
 
-/** "2027-03-29" vira "29/03/2027", sem passar por fuso horário. */
-export function escreverDia(data: string): string {
-  return data.split("-").reverse().join("/");
-}
-
-const dia = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Recife" });
-
-/** O dia de hoje na loja, como "2027-03-29". */
-export function hoje(): string {
-  return dia.format(new Date());
-}
-
-/** O dia, na loja, em que algo aconteceu. */
-export function diaDoMomento(instante: string): string {
-  return dia.format(new Date(instante));
-}
-
-const momento = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Recife",
-});
-export function escreverMomento(instante: string): string {
-  return momento.format(new Date(instante));
-}
-
-const curto = new Intl.DateTimeFormat("pt-BR", {
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "America/Recife",
-});
-export function escreverMomentoCurto(instante: string): string {
-  return curto.format(new Date(instante));
-}
-
 export const DICA_DA_SENHA =
   "Se for desenho, escreva a ordem dos pontos: 1-2-5-8. Só aparece dentro da OS e é apagada na retirada.";
-
-export const TELEFONE_INVALIDO = "Confira o telefone: DDD e número, como (81) 90555-0142.";
 
 export const CAMPOS_CORRIGIDOS: Record<string, string> = {
   modelo: "Marca e modelo",
   relato: "Relato",
   cliente_nome: "Nome do cliente",
   cliente_telefone: "Telefone",
+  cliente_email: "E-mail do cliente",
+  cliente_cpf_cnpj: "CPF ou CNPJ do cliente",
   numero_serie: "IMEI ou número de série",
   acessorios: "Acessórios",
   prazo: "Prazo",

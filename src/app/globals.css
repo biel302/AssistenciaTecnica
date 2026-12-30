@@ -241,12 +241,17 @@ svg { flex: none; }
   .conferencia th, .conferencia td { padding-inline: 4px; font-size: 14px; }
   .conferencia tbody th { font-size: 14px; }
 }
+/* Celular: os quatro destinos ocupam a largura toda; o nome da loja, a troca e a saída ficam em Ajustes. */
+@media (max-width: 599px) {
+  .trilho { padding: 4px 6px; gap: 2px; }
+  .trilho .loja, .trilho .secundario { display: none; }
+  .trilho a { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 4px 2px; flex-direction: column; justify-content: center; gap: 2px; font-size: 13px; line-height: 1.2; }
+}
 @media (max-width: 480px) {
   .receber > .botao { width: 100%; margin-top: 0; }
   .itens .tipo, .conferencia .diferenca { display: none; }
   .tipo-junto { display: block; }
 }
-@media (max-width: 359px) { .trilho a:not(.secundario) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (prefers-reduced-motion: reduce) { .girando.ativo { animation: aparecer 0s .15s forwards; border-right-color: currentColor; border-style: dotted; } }
 
 .movimento { margin-top: 8px; }
@@ -273,6 +278,33 @@ svg { flex: none; }
 .conferencia th:not(:first-child), .conferencia td { text-align: right; white-space: nowrap; }
 .conferencia th:first-child { padding-left: 0; }
 .conferencia tbody th { font-size: 16px; font-weight: 400; color: var(--tinta); }
+
+.secoes { margin-top: 24px; max-width: 720px; display: flex; flex-direction: column; gap: 40px; }
+.secoes h3 { margin: 24px 0 0; font-size: 16px; }
+.avulso { max-width: 900px; margin: 0 auto; }
+.com-botao { display: flex; gap: 8px; }
+.com-botao input { flex: 1; min-width: 0; }
+.pessoas a, .ordens a { display: grid; grid-template-columns: minmax(0, 1.4fr) 140px minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 2px 16px; min-height: 44px; padding: 2px 8px; color: inherit; text-decoration: none; }
+.pessoas li, .ordens li { padding: 8px 0; }
+.pessoas a:hover, .ordens a:hover { background: var(--fundo-2); color: inherit; }
+.pessoas .telefone { white-space: nowrap; }
+.pessoas a > strong { color: var(--acao); }
+.ordens a { grid-template-columns: 92px minmax(0, 1fr) auto; }
+.ordens a > strong { color: var(--acao); }
+.ordens a > .nota, .ordens a > .demorando { grid-column: 2 / -1; }
+@media (max-width: 820px) {
+  .pessoas a { grid-template-columns: minmax(0, 1fr) auto; padding: 2px 0; }
+  .ordens a { grid-template-columns: minmax(0, 1fr) auto; padding: 2px 0; }
+  .ordens a > :nth-child(2) { grid-row: 2; }
+  .ordens a > .nota, .ordens a > .demorando { grid-column: 1 / -1; }
+}
+
+.trilho [role="alert"]:not(:empty) { position: fixed; z-index: 1; left: 12px; bottom: 12px; max-width: 320px; padding: 12px; background: #fff; border: 1px solid var(--alerta); border-radius: 6px; }
+.pular-menu { position: absolute; z-index: 1; top: 8px; left: 8px; padding: 10px 14px; border-radius: 6px; background: #fff; clip-path: inset(50%); }
+.pular-menu:focus { clip-path: none; }
+/* Com o erro escrito no campo, o aviso do fim do formulário fica só para o leitor de tela. */
+form:has(.campo > .erro) > [role="alert"] { position: absolute; clip-path: inset(50%); }
+@media (max-width: 400px) { .cabeca { gap: 10px; } .cabeca .botao { padding: 0 12px; } }
 
 .antes-do-papel { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .editar-loja { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

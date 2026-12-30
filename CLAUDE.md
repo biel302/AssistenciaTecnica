@@ -10,6 +10,8 @@ Postgres descartável; veja o README. `npm run test:telas` percorre as telas no 
 
 - `supabase/migrations`: as regras de negócio que não podem ser violadas
   (saldo, situação da OS, garantia, separação entre lojas).
+- `supabase/functions/acesso`: único lugar com a chave de serviço, que ignora a separação
+  entre lojas. Só age com um link que o banco aceitou.
 - `src/modules/<nome>`: a entrada pública de cada assunto; o interior fica em `lib/`.
 - `src/platform`: acesso ao banco com a sessão do usuário.
 - `src/app`: telas. Chamam módulos, nunca o banco. Recusa nova no banco
@@ -26,6 +28,8 @@ mudar o banco, rode `npm run banco:tipos`.
 - **Garantia**: conta da entrega, nunca da abertura.
 - **Retirada**: o aparelho saiu da loja, com ou sem conserto. **Entregue**: saiu consertado.
 - **Estorno**: lançamento contrário que anula outro. Lançamento não se edita nem apaga.
+- **Baixa**: desistir de receber o que falta de uma OS entregue. Não é estorno e não mexe no caixa.
+- **Dono** e **Funcionário**: papéis na loja. **Administração**: quem libera lojas, sem ver o interior delas.
 
 ## Como trabalhar aqui
 

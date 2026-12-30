@@ -2,12 +2,16 @@
 import { useRef, useState } from "react";
 import { Campo } from "@/app/_ui/campo";
 import { useGravacao } from "@/app/_ui/use-gravacao";
+import { pontuarDocumento } from "@/modules/documento";
+import { type DadosDaLoja, faltamNaLoja } from "@/modules/loja/regras";
+import { escreverTelefone } from "@/modules/telefone";
 import { acaoSalvarLoja, type TextosDaLoja } from "./acoes";
 
-/** O cabeçalho dos papéis, corrigido ao lado deles: o papel muda assim que salva. */
-export function EditarLoja({ lojaId, atual, faltam }: { lojaId: string; atual: TextosDaLoja; faltam: string[] }) {
+/** O cabeçalho dos papéis. Também aparece ao lado deles: o papel muda assim que salva. */
+export function EditarLoja({ lojaId, atual }: { lojaId: string; atual: DadosDaLoja }) {
+  const faltam = faltamNaLoja(atual);
   const [textos, setTextos] = useState<TextosDaLoja | null>(null);
-  const { gravando, aviso, setAviso, gravar } = useGravacao();
+  const { gravando, aviso, erroDe, setAviso, gravar } = useGravacao();
   const area = useRef<HTMLDivElement>(null);
   function fechar() {
     setAviso("");
@@ -23,7 +27,7 @@ export function EditarLoja({ lojaId, atual, faltam }: { lojaId: string; atual: T
       {!textos ? (
         <>
           {faltam.length > 0 && <span>Falta no cabeçalho da loja: {faltam.join(", ")}.</span>}
-          <button className="botao pequeno" onClick={() => { setTextos(atual); }}>
+          <button className="botao pequeno" onClick={() => { setTextos(escrever(atual)); }}>
             {faltam.length > 0 ? "Completar dados da loja" : "Editar dados da loja"}
           </button>
         </>
@@ -36,9 +40,9 @@ export function EditarLoja({ lojaId, atual, faltam }: { lojaId: string; atual: T
             gravar(() => acaoSalvarLoja(lojaId, textos), fechar);
           }}
         >
-          <Campo rotulo="Nome da loja">{(a) => <input {...a} autoFocus maxLength={80} {...campo("nome")} />}</Campo>
-          <Campo rotulo="CNPJ ou CPF">{(a) => <input {...a} maxLength={20} autoComplete="off" {...campo("documento")} />}</Campo>
-          <Campo rotulo="Telefone da loja com DDD">{(a) => <input {...a} type="tel" maxLength={20} {...campo("telefone")} />}</Campo>
+          <Campo rotulo="Nome da loja" erro={erroDe("nome_vazio")}>{(a) => <input {...a} autoFocus maxLength={80} {...campo("nome")} />}</Campo>
+          <Campo rotulo="CNPJ ou CPF" erro={erroDe("documento_invalido")}>{(a) => <input {...a} maxLength={20} autoComplete="off" {...campo("documento")} />}</Campo>
+          <Campo rotulo="Telefone da loja com DDD" erro={erroDe("telefone_invalido")}>{(a) => <input {...a} type="tel" maxLength={20} {...campo("telefone")} />}</Campo>
           <Campo rotulo="Endereço">{(a) => <input {...a} maxLength={200} {...campo("endereco")} />}</Campo>
           <p className="nota">Vale para todos os papéis da loja, inclusive ao reimprimir OS antigas.</p>
           <p role="alert" className="erro">{aviso}</p>
@@ -50,4 +54,13 @@ export function EditarLoja({ lojaId, atual, faltam }: { lojaId: string; atual: T
       )}
     </div>
   );
+}
+
+function escrever(loja: DadosDaLoja): TextosDaLoja {
+  return {
+    nome: loja.nome,
+    documento: loja.documento ? pontuarDocumento(loja.documento) : "",
+    telefone: loja.telefone ? escreverTelefone(loja.telefone) : "",
+    endereco: loja.endereco ?? "",
+  };
 }

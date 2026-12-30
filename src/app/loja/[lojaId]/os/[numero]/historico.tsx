@@ -1,5 +1,6 @@
+import { escreverDia, escreverMomento } from "@/app/_ui/datas";
 import type { Evento } from "@/modules/ordem-servico";
-import { CAMPOS_CORRIGIDOS, escreverDia, escreverMomento, SITUACOES } from "../nomes";
+import { CAMPOS_CORRIGIDOS, SITUACOES } from "../nomes";
 
 function escrever(campo: string, valor: string | null): string {
   if (valor === null) return "vazio";

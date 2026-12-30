@@ -13,10 +13,13 @@ export default async function LayoutDaLoja({ children, params }: LayoutProps<"/l
   if (!loja) notFound();
   return (
     <div className="quadro">
+      <a className="pular-menu" href="#conteudo">Pular para o conteúdo</a>
       <nav className="trilho" aria-label="Principal">
         <div className="loja" title={loja.nome}>{loja.nome}</div>
         <ItemDoTrilho href={`/loja/${lojaId}/os`} icone="os" nome="Ordens de serviço" curto="OS" />
         <ItemDoTrilho href={`/loja/${lojaId}/caixa`} icone="caixa" nome="Caixa" />
+        <ItemDoTrilho href={`/loja/${lojaId}/clientes`} icone="clientes" nome="Clientes" />
+        <ItemDoTrilho href={`/loja/${lojaId}/ajustes`} icone="ajustes" nome="Ajustes" />
         {lojas.length > 1 && (
           <Link href="/" className="secundario">
             <Icone nome="troca" tamanho={20} />
@@ -25,7 +28,7 @@ export default async function LayoutDaLoja({ children, params }: LayoutProps<"/l
         )}
         <Sair />
       </nav>
-      <main className="conteudo">
+      <main className="conteudo" id="conteudo" tabIndex={-1}>
         <EnvioDeFotos />
         {children}
       </main>

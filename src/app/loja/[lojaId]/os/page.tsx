@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
+import { escreverReais } from "@/modules/dinheiro";
 import { escreverTelefone } from "@/modules/telefone";
 import { contarOs, listarOs } from "@/modules/ordem-servico";
 import { DIAS_PARA_DEMORAR, ehFiltro, FILTROS } from "@/modules/ordem-servico/regras";
-import { CampoDeBusca } from "./campo-de-busca";
+import { CampoDeBusca } from "../campo-de-busca";
 import { Filtros } from "./filtros";
 import { emDias, tempoNaLoja } from "./nomes";
 import { LembrarLista } from "./voltar-para-lista";
@@ -23,7 +24,7 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
   const escolhido = ehFiltro(pedido.filtro) ? pedido.filtro : null;
   const filtro = escolhido ?? (busca ? "todas" : "na-loja");
   const paginas = Math.min(Math.max(Math.trunc(Number(pedido.paginas)) || 1, 1), MAXIMO_DE_PAGINAS);
-  const [{ ordens, total }, contagem] = await Promise.all([
+  const [{ ordens, total }, { contagem, aReceber }] = await Promise.all([
     listarOs(lojaId, { filtro, busca, paginas }),
     contarOs(lojaId),
   ]);
@@ -40,12 +41,17 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
           <Espera />
         </Link>
       </div>
-      <CampoDeBusca inicial={busca} filtro={escolhido} />
+      <CampoDeBusca inicial={busca} filtro={escolhido} exemplo="Número, cliente, telefone ou aparelho" />
       <LembrarLista lojaId={lojaId} busca={busca} filtro={escolhido} />
       <Filtros lojaId={lojaId} busca={busca} ativo={filtro} contagem={contagem} />
       <p role="status" className="so-leitor">
         {total === 1 ? "1 OS encontrada" : `${total} OS encontradas`}
       </p>
+      {filtro === "a-receber" && contagem["a-receber"] > 0 && (
+        <p style={{ marginTop: 16 }}>
+          <strong>{escreverReais(aReceber)}</strong> a receber de aparelhos já entregues. Os mais antigos primeiro.
+        </p>
+      )}
       {ordens.length === 0 ? (
         <div className="vazio">
           {contagem.todas === 0 ? (
@@ -56,8 +62,9 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
           ) : (
             <>
               <p>
-                {busca ? `Nada encontrado para “${busca}” em ` : "Nenhuma OS em "}
-                {FILTROS[filtro].nome.toLowerCase()}.
+                {filtro === "a-receber" && !busca
+                  ? "Nenhuma OS entregue tem valor a receber."
+                  : `${busca ? `Nada encontrado para “${busca}” no filtro` : "Nenhuma OS no filtro"} “${FILTROS[filtro].nome}”.`}
               </p>
               <Link className="botao" href={busca && filtro !== "todas" ? endereco({ filtro: "todas" }) : `/loja/${lojaId}/os`}>
                 {busca && filtro !== "todas" ? "Procurar em todas" : "Ver aparelhos na loja"}
@@ -101,6 +108,7 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
                   </td>
                   <td role="cell" className="c-situacao">
                     <Situacao situacao={os.situacao} />
+                    {os.falta !== null && <div className="demorando">Falta {escreverReais(os.falta)}</div>}
                   </td>
                   <td role="cell" className="c-dias">
                     <div className={demorando ? "demorando" : undefined}>

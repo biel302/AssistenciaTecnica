@@ -19,7 +19,13 @@ function digito(base: string): string {
 }
 
 export function escreverDocumento(limpo: string): string {
-  return limpo.length === 11
-    ? `CPF ${limpo.replace(/^(.{3})(.{3})(.{3})(.{2})$/, "$1.$2.$3-$4")}`
-    : `CNPJ ${limpo.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5")}`;
+  return `${limpo.length === 11 ? "CPF" : "CNPJ"} ${pontuarDocumento(limpo)}`;
 }
+
+export function pontuarDocumento(limpo: string): string {
+  return limpo.length === 11
+    ? limpo.replace(/^(.{3})(.{3})(.{3})(.{2})$/, "$1.$2.$3-$4")
+    : limpo.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
+}
+
+export const DOCUMENTO_INVALIDO = "Confira o CPF ou CNPJ: falta algum caractere ou um deles está errado.";

@@ -1,6 +1,8 @@
 const DESENHOS = {
   os: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3",
   caixa: "M3 7h18v13H3zM3 12h18M7 16h4M7 7V4h10v3",
+  clientes: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.5 3.5-5.5 8-5.5s8 2 8 5.5",
+  ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
   mais: "M12 5v14M5 12h14",
   voltar: "M15 5l-7 7 7 7",
   sair: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",

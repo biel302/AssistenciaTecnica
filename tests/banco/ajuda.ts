@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { afterAll, beforeAll, inject } from "vitest";
+import { afterAll, beforeAll, expect, inject } from "vitest";
 
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 
@@ -43,7 +43,7 @@ export async function criarLoja(banco: Banco) {
   const usuarioId = randomUUID();
   await banco.query("insert into auth.users (id) values ($1)", [usuarioId]);
   await banco.query("insert into public.lojas (id, nome) values ($1, 'Loja')", [lojaId]);
-  await banco.query("insert into public.membros values ($1, $2, 'Ana')", [lojaId, usuarioId]);
+  await banco.query("insert into public.membros (loja_id, usuario_id, nome, papel) values ($1, $2, 'Ana', 'dono')", [lojaId, usuarioId]);
   return { lojaId, usuarioId };
 }
 
@@ -57,5 +57,36 @@ export async function erroDe(banco: Banco, sql: string, valores: unknown[] = [])
   } catch (erro) {
     await banco.query("rollback to savepoint tentativa");
     return erro instanceof Error ? erro.message : String(erro);
+  }
+}
+
+/** Diz quem é a pessoa desta conexão, fora de uma transação. */
+export async function identificar(banco: Banco, usuarioId: string) {
+  await banco.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: usuarioId })]);
+}
+
+/**
+ * Duas pessoas ao mesmo tempo. A primeira conexão abre uma transação e faz a parte dela;
+ * `esperar` roda o pedido na segunda, confirma que ele ficou na fila, conclui a primeira e
+ * devolve "passou" ou o erro. O que é gravado fica no banco de teste.
+ */
+export async function emDuasConexoes(
+  acao: (conexoes: [Banco, Banco], esperar: (sql: string, valores: unknown[]) => Promise<string>) => Promise<void>,
+) {
+  const a = new pg.Client({ connectionString: inject("bancoUrl") });
+  const b = new pg.Client({ connectionString: inject("bancoUrl") });
+  await Promise.all([a.connect(), b.connect()]);
+  try {
+    const { rows } = await b.query<{ pid: number }>("select pg_backend_pid() as pid");
+    await acao([a, b], async (sql, valores) => {
+      const tardio = b.query(sql, valores).then(() => "passou", (e: unknown) => String(e));
+      await expect
+        .poll(async () => (await a.query("select from pg_locks where not granted and pid = $1", [rows[0]?.pid])).rowCount)
+        .toBeGreaterThan(0);
+      await a.query("commit");
+      return tardio;
+    });
+  } finally {
+    await Promise.all([a.end(), b.end()]);
   }
 }

@@ -1,10 +1,11 @@
-import { type Centavos, centavos, escreverReais } from "@/modules/dinheiro";
+import { escreverDia, escreverMomento } from "@/app/_ui/datas";
+import { escreverReais } from "@/modules/dinheiro";
 import { escreverDocumento } from "@/modules/documento";
-import type { DadosDaLoja } from "@/modules/loja";
+import type { DadosDaLoja } from "@/modules/loja/regras";
 import type { OsCompleta } from "@/modules/ordem-servico";
 import type { Momento } from "@/modules/ordem-servico/regras";
 import { escreverTelefone } from "@/modules/telefone";
-import { escreverDia, escreverMomento, RESULTADOS, TIPOS } from "../../nomes";
+import { RESULTADOS, TIPOS } from "../../nomes";
 import { PAPEIS, type Papel } from "./papeis";
 
 /** O papel como sai da impressora. A senha do aparelho não entra em nenhum deles. */
@@ -12,12 +13,10 @@ export function Folha({
   papel,
   os,
   loja,
-  recebido,
 }: {
   papel: Papel;
   os: OsCompleta;
   loja: DadosDaLoja;
-  recebido: Centavos;
 }) {
   const contato = [
     loja.documento && escreverDocumento(loja.documento),
@@ -65,8 +64,8 @@ export function Folha({
         <>
           <Servicos os={os} comValor />
           <p>
-            Recebido até agora: <strong>{escreverReais(recebido)}</strong>.
-            {os.total > recebido && <> Falta pagar: <strong>{escreverReais(centavos(os.total - recebido))}</strong>.</>}
+            Recebido até agora: <strong>{escreverReais(os.recebido)}</strong>.
+            {os.falta > 0 && <> Falta pagar: <strong>{escreverReais(os.falta)}</strong>.</>}
           </p>
           <p>Este papel não é nota fiscal.</p>
         </>

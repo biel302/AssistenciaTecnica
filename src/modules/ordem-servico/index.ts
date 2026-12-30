@@ -10,6 +10,7 @@ import {
   type SituacaoOs,
   type TipoAparelho,
   type TipoItem,
+  type TipoNota,
 } from "./regras";
 
 const POR_PAGINA = 50;
@@ -36,12 +37,13 @@ const COLUNAS = {
   modelo: true,
   relato: true,
   dias_na_loja: true,
+  cliente_id: true,
   cliente_nome: true,
   aberta_em: true,
 } as const;
 
 const SELECAO =
-  "id, numero, situacao, tipo_aparelho, modelo, relato, dias_na_loja, cliente_nome, cliente_telefone, aberta_em, retirado_em, garantia_ate, garantia_dias_restantes, numero_serie, acessorios, prazo, prazo_dias_restantes";
+  "id, numero, situacao, tipo_aparelho, modelo, relato, dias_na_loja, cliente_id, cliente_nome, cliente_telefone, aberta_em, retirado_em, garantia_ate, garantia_dias_restantes, numero_serie, acessorios, prazo, prazo_dias_restantes";
 
 export interface ResumoDaOs {
   id: string;
@@ -56,6 +58,7 @@ export interface ResumoDaOs {
   naLoja: boolean;
   abertaEm: string;
   retiradoEm: string | null;
+  clienteId: string;
   garantia: { ate: string; diasRestantes: number } | null;
   /** IMEI ou número de série. */
   numeroSerie: string | null;
@@ -65,7 +68,7 @@ export interface ResumoDaOs {
 }
 
 /** O Postgres não informa que colunas de view são obrigatórias; aqui se confere uma vez. */
-function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "cliente_id" | "motivo_situacao">): ResumoDaOs {
+function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "motivo_situacao">): ResumoDaOs {
   for (const coluna of Object.keys(COLUNAS) as (keyof typeof COLUNAS)[]) {
     if (linha[coluna] === null) throw new Error(`os_lista.${coluna} veio vazia.`);
   }
@@ -77,6 +80,7 @@ function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "cliente_id" | "
     tipoAparelho: l.tipo_aparelho,
     modelo: l.modelo,
     relato: l.relato,
+    clienteId: l.cliente_id,
     clienteNome: l.cliente_nome,
     clienteTelefone: l.cliente_telefone,
     diasNaLoja: l.dias_na_loja,
@@ -96,34 +100,80 @@ function resumir(linha: Omit<LinhaDaView, "busca" | "loja_id" | "cliente_id" | "
   };
 }
 
+export type OsNaLista = ResumoDaOs & {
+  /** Só no filtro "a receber". */
+  falta: Centavos | null;
+};
+
 export async function listarOs(
   lojaId: string,
   { filtro, busca, paginas }: { filtro: Filtro; busca: string; paginas: number },
-) {
+): Promise<{ ordens: OsNaLista[]; total: number }> {
   const banco = await bancoDaSessao();
   const { naLoja, situacoes } = FILTROS[filtro];
+  const limite = POR_PAGINA * paginas;
+  const padroes = padroesDeBusca(busca);
+  if (filtro === "a-receber") {
+    let consulta = banco
+      .from("os_a_receber")
+      .select(`${SELECAO}, falta_centavos`, { count: "exact" })
+      .eq("loja_id", lojaId)
+      // Quem deve há mais tempo primeiro.
+      .order("retirado_em")
+      .limit(limite)
+      .throwOnError();
+    for (const padrao of padroes) consulta = consulta.ilike("busca", padrao);
+    const { data, count } = await consulta.throwOnError();
+    const ordens = data.map((l) => ({ ...resumir(l), falta: centavos(l.falta_centavos ?? 0) }));
+    return { ordens, total: count ?? ordens.length };
+  }
   let consulta = banco
     .from("os_lista")
     .select(SELECAO, { count: "exact" })
     .eq("loja_id", lojaId)
     .order("numero", { ascending: false })
-    .limit(POR_PAGINA * paginas)
+    .limit(limite)
     .throwOnError();
   if (naLoja) consulta = consulta.is("retirado_em", null);
   if (situacoes) consulta = consulta.in("situacao", situacoes);
-  for (const padrao of padroesDeBusca(busca)) consulta = consulta.ilike("busca", padrao);
+  for (const padrao of padroes) consulta = consulta.ilike("busca", padrao);
   const { data, count } = await consulta.throwOnError();
-  return { ordens: data.map(resumir), total: count ?? data.length };
+  return { ordens: data.map((l) => ({ ...resumir(l), falta: null })), total: count ?? data.length };
 }
 
-/** Quantas OS há em cada filtro. */
-export async function contarOs(lojaId: string): Promise<Record<Filtro, number>> {
+/** Da mais nova para a mais antiga, com o que ainda falta receber das entregues. */
+export async function listarOsDoCliente(lojaId: string, clienteId: string): Promise<OsNaLista[]> {
   const banco = await bancoDaSessao();
-  const { data } = await banco
-    .from("os_contagem")
-    .select("situacao, na_loja, total")
-    .eq("loja_id", lojaId)
-    .throwOnError();
+  const [ordens, devidas] = await Promise.all([
+    banco
+      .from("os_lista")
+      .select(SELECAO)
+      .eq("loja_id", lojaId)
+      .eq("cliente_id", clienteId)
+      .order("numero", { ascending: false })
+      .limit(200)
+      .throwOnError(),
+    banco
+      .from("os_a_receber")
+      .select("id, falta_centavos")
+      .eq("loja_id", lojaId)
+      .eq("cliente_id", clienteId)
+      .throwOnError(),
+  ]);
+  const falta = new Map(devidas.data.map((d) => [d.id, d.falta_centavos]));
+  return ordens.data.map((l) => {
+    const valor = falta.get(l.id);
+    return { ...resumir(l), falta: valor == null ? null : centavos(valor) };
+  });
+}
+
+/** Quantas OS há em cada filtro e quanto falta receber das entregues. */
+export async function contarOs(lojaId: string): Promise<{ contagem: Record<Filtro, number>; aReceber: Centavos }> {
+  const banco = await bancoDaSessao();
+  const [{ data }, { data: devido }] = await Promise.all([
+    banco.from("os_contagem").select("situacao, na_loja, total").eq("loja_id", lojaId).throwOnError(),
+    banco.from("os_a_receber_total").select("quantas, falta_centavos").eq("loja_id", lojaId).maybeSingle().throwOnError(),
+  ]);
   const contar = (filtro: Filtro) => {
     const { naLoja, situacoes }: { naLoja: true | null; situacoes: readonly SituacaoOs[] | null } =
       FILTROS[filtro];
@@ -132,15 +182,17 @@ export async function contarOs(lojaId: string): Promise<Record<Filtro, number>> 
       .filter((l) => !situacoes || (l.situacao !== null && situacoes.includes(l.situacao)))
       .reduce((soma, l) => soma + (l.total ?? 0), 0);
   };
-  return {
+  const contagem = {
     "na-loja": contar("na-loja"),
     "aguardando-aprovacao": contar("aguardando-aprovacao"),
     prontas: contar("prontas"),
+    "a-receber": devido?.quantas ?? 0,
     entregues: contar("entregues"),
     "nao-realizadas": contar("nao-realizadas"),
     canceladas: contar("canceladas"),
     todas: contar("todas"),
   };
+  return { contagem, aReceber: centavos(devido?.falta_centavos ?? 0) };
 }
 
 /** Tudo o que a tela da OS mostra. Devolve null se a OS não existir nesta loja. */
@@ -156,7 +208,7 @@ export async function lerOs(lojaId: string, numero: number) {
   if (!data) return null;
   const os = resumir(data);
 
-  const [itens, checklist, historico, transicoes, fotos, senha] = await Promise.all([
+  const [itens, checklist, historico, transicoes, fotos, senha, notas, saldo, baixas] = await Promise.all([
     banco
       .from("os_itens")
       .select("id, tipo, descricao, valor_centavos")
@@ -183,6 +235,22 @@ export async function lerOs(lojaId: string, numero: number) {
     lerFotos(lojaId, os.id),
     // Só se existe: a senha em si vem por lerSenha, quando a pessoa pede.
     banco.from("os_senhas").select("os_id").eq("loja_id", lojaId).eq("os_id", os.id).throwOnError(),
+    banco
+      .from("os_notas")
+      .select("id, tipo, numero, link")
+      .eq("loja_id", lojaId)
+      .eq("os_id", os.id)
+      .is("removida_em", null)
+      .order("registrada_em")
+      .throwOnError(),
+    banco
+      .from("os_saldos")
+      .select("total_centavos, recebido_centavos, falta_centavos")
+      .eq("loja_id", lojaId)
+      .eq("os_id", os.id)
+      .single()
+      .throwOnError(),
+    banco.from("os_baixas_lista").select().eq("loja_id", lojaId).eq("os_id", os.id).order("em").throwOnError(),
   ]);
 
   return {
@@ -193,7 +261,11 @@ export async function lerOs(lojaId: string, numero: number) {
       descricao: i.descricao,
       valor: centavos(i.valor_centavos),
     })),
-    total: centavos(itens.data.reduce((soma, i) => soma + i.valor_centavos, 0)),
+    total: centavos(saldo.data.total_centavos ?? 0),
+    recebido: centavos(saldo.data.recebido_centavos ?? 0),
+    /** Negativo: recebeu mais do que o total de agora. */
+    falta: centavos(saldo.data.falta_centavos ?? 0),
+    baixas: baixas.data.map(lerBaixa),
     checklist: checklist.data
       .sort((a, b) => a.checklist_itens.ordem - b.checklist_itens.ordem)
       .map(({ momento, item, resultado }) => ({ momento, item, resultado })),
@@ -205,9 +277,26 @@ export async function lerOs(lojaId: string, numero: number) {
       os.naLoja && ["nao_aprovada", "sem_solucao", "cancelada"].includes(os.situacao),
     fotos,
     temSenha: senha.data.length > 0,
+    notas: notas.data,
   };
 }
 export type OsCompleta = NonNullable<Awaited<ReturnType<typeof lerOs>>>;
+
+export interface Baixa {
+  id: string;
+  valor: Centavos;
+  motivo: string;
+  em: string;
+  por: string | null;
+}
+
+function lerBaixa(b: Database["public"]["Views"]["os_baixas_lista"]["Row"]): Baixa {
+  const { id, valor_centavos, motivo, em, por_nome: por } = b;
+  if (id === null || valor_centavos === null || motivo === null || em === null) {
+    throw new Error("os_baixas_lista veio incompleta.");
+  }
+  return { id, valor: centavos(valor_centavos), motivo, em, por };
+}
 
 type LinhaDoHistorico = Omit<
   Database["public"]["Views"]["os_historico_lista"]["Row"],
@@ -444,6 +533,25 @@ export async function removerItem(lojaId: string, itemId: string): Promise<void>
   await banco.rpc("remover_item_os", { p_loja_id: lojaId, p_item_id: itemId }).throwOnError();
 }
 
+/** A nota é emitida fora do sistema; aqui fica o número (ou a chave) e o link para achá-la depois. */
+export async function registrarNota(os: Alvo, nota: { tipo: TipoNota; numero: string; link: string }): Promise<void> {
+  const banco = await bancoDaSessao();
+  await banco
+    .rpc("registrar_nota_os", {
+      p_loja_id: os.lojaId,
+      p_os_id: os.osId,
+      p_tipo: nota.tipo,
+      p_numero: nota.numero,
+      p_link: nota.link,
+    })
+    .throwOnError();
+}
+
+export async function removerNota(lojaId: string, notaId: string): Promise<void> {
+  const banco = await bancoDaSessao();
+  await banco.rpc("remover_nota_os", { p_loja_id: lojaId, p_nota_id: notaId }).throwOnError();
+}
+
 /** O id vem da tela: repetir um envio cuja resposta se perdeu não duplica a foto. */
 export async function adicionarFoto(os: Alvo, foto: { id: string; grande: File; miniatura: File }): Promise<void> {
   if (!/^[\da-f-]{36}$/.test(foto.id)) throw new Error("Id de foto inválido.");
@@ -459,4 +567,10 @@ export async function adicionarFoto(os: Alvo, foto: { id: string; grande: File; 
       if (!jaEnviada) throw erro;
     }
   }
+}
+
+/** Só o dono, e só depois da entrega: desiste de cobrar o que falta. Não passa pelo caixa. */
+export async function baixarSaldo(os: Alvo, motivo: string): Promise<void> {
+  const banco = await bancoDaSessao();
+  await banco.rpc("baixar_saldo_os", { p_loja_id: os.lojaId, p_os_id: os.osId, p_motivo: motivo }).throwOnError();
 }

@@ -1,8 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { renovarSessao } from "@/platform/sessao-no-proxy";
 
+/** Abrem com ou sem login: quem chega por um link pode estar em qualquer um dos casos. */
+const POR_LINK = ["/convite", "/nova-senha"];
+
 export async function exigirLogin(pedido: NextRequest) {
   const { logado, resposta } = await renovarSessao(pedido);
+  if (POR_LINK.includes(pedido.nextUrl.pathname)) return resposta;
   const naEntrada = pedido.nextUrl.pathname === "/entrar";
   if (logado === !naEntrada) return resposta;
   // Gravação com a sessão vencida segue adiante: o banco recusa e a tela avisa sem perder

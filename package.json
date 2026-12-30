@@ -13,7 +13,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:telas": "playwright test --trace off",
-    "banco:local": "supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta",
+    "banco:local": "supabase start -x studio,imgproxy,realtime,logflare,vector,supavisor,mailpit,postgres-meta",
     "banco:exemplo": "supabase db reset && node scripts/dados-de-exemplo.mjs",
     "banco:tipos": "node scripts/tipos-do-banco.mjs",
     "banco:tipos:conferir": "node scripts/tipos-do-banco.mjs --conferir",

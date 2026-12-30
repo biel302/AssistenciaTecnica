@@ -1,8 +1,9 @@
+import { diaDoMomento, escreverMomento, hoje } from "@/app/_ui/datas";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { souDono } from "@/modules/acesso";
 import { lerCaixa, listarCaixasFechados } from "@/modules/caixa";
 import { escreverReais } from "@/modules/dinheiro";
-import { diaDoMomento, escreverMomento, hoje } from "../os/nomes";
 import { AbrirCaixa } from "./abrir";
 import { escreverResultado } from "./diferenca";
 import { FecharCaixa } from "./fechar";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Caixa" };
 
 export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId]/caixa">) {
   const { lojaId } = await params;
-  const [caixa, anteriores] = await Promise.all([lerCaixa(lojaId, "aberto"), listarCaixasFechados(lojaId)]);
+  const [caixa, anteriores, dono] = await Promise.all([lerCaixa(lojaId, "aberto"), listarCaixasFechados(lojaId), souDono(lojaId)]);
   const dinheiro = caixa?.formas.find((f) => f.forma === "dinheiro");
   return (
     <>
@@ -47,7 +48,7 @@ export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId
             <section className="metade">
               <h2>Operações deste caixa</h2>
               {caixa.lancamentos.length === 0 && <p className="nota" style={{ marginTop: 8 }}>Nada lançado ainda.</p>}
-              <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar />
+              <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={dono} />
             </section>
           </div>
         </>

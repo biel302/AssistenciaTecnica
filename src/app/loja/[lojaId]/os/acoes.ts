@@ -7,13 +7,16 @@ import {
   abrirOs,
   adicionarItem,
   type Correcao,
+  baixarSaldo,
   corrigirOs,
   lerNumero,
   lerSenha,
   mudarSituacao,
+  registrarNota,
   registrarRetirada,
   registrarTeste,
   removerItem,
+  removerNota,
 } from "@/modules/ordem-servico";
 import type {
   Momento,
@@ -21,9 +24,9 @@ import type {
   SituacaoOs,
   TipoAparelho,
   TipoItem,
+  TipoNota,
 } from "@/modules/ordem-servico/regras";
-import { lerTelefone } from "@/modules/telefone";
-import { TELEFONE_INVALIDO } from "./nomes";
+import { lerTelefone, TELEFONE_INVALIDO } from "@/modules/telefone";
 
 // O que chega aqui vem do navegador e pode ser forjado. Quem confere acesso à
 // loja, situação permitida e formato é o banco; a recusa vira aviso em `tentar`.
@@ -110,6 +113,24 @@ export async function acaoCorrigirOs(os: Alvo, dados: Correcao): Promise<Resulta
   }
   if (!dados.clienteTelefone?.trim()) return gravar(() => corrigirOs(os, dados));
   const clienteTelefone = lerTelefone(dados.clienteTelefone);
-  if (!clienteTelefone) return { ok: false, codigo: "campo", aviso: TELEFONE_INVALIDO };
+  if (!clienteTelefone) return { ok: false, codigo: "telefone_invalido", aviso: TELEFONE_INVALIDO };
   return gravar(() => corrigirOs(os, { ...dados, clienteTelefone }));
+}
+
+export async function acaoRegistrarNota(os: Alvo, nota: { tipo: TipoNota; numero: string; link: string }): Promise<Resultado> {
+  const link = nota.link.trim();
+  if (!nota.numero.trim()) return { ok: false, codigo: "nota_sem_numero", aviso: "Informe o número da nota." };
+  if (link && !/^https:\/\/\S+$/.test(link)) {
+    return { ok: false, codigo: "link_da_nota", aviso: "O link precisa começar com https:// e não ter espaços." };
+  }
+  return gravar(() => registrarNota(os, { ...nota, link }));
+}
+
+export async function acaoRemoverNota(lojaId: string, notaId: string): Promise<Resultado> {
+  return gravar(() => removerNota(lojaId, notaId));
+}
+
+export async function acaoBaixarSaldo(os: Alvo, motivo: string): Promise<Resultado> {
+  if (!motivo.trim()) return { ok: false, codigo: "campo", aviso: "Informe o motivo." };
+  return gravar(() => baixarSaldo(os, motivo));
 }

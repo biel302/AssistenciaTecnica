@@ -31,16 +31,33 @@ npm run build && npm run test:telas
 ```
 
 `banco:exemplo` apaga os dados locais antes de criar os novos e escreve o
-`.env.local`. Entre com `ana@exemplo.test` e `senha-de-teste`.
+`.env.local`. Entre com `ana@exemplo.test` (dona), `beto@exemplo.test`
+(funcionário) ou `operador@exemplo.test` (administração), senha `senha-de-teste`.
+
+## Quem entra e como
+
+- **Administração**: quem libera lojas. É uma linha em `privado.administradores`, posta à
+  mão no editor SQL do Supabase: `insert into privado.administradores values ('<id do usuário>')`.
+  Abre `/administracao`, convida lojas novas e gera link de senha para um dono. Não vê
+  clientes, OS nem caixa das lojas dos outros.
+- **Dono**: nasce do convite de loja nova. Convida a equipe em Ajustes, estorna, dá baixa
+  em dívida e muda os dados da loja.
+- **Funcionário**: nasce do convite da equipe. Faz todo o resto.
+
+Não há e-mail automático: os links são enviados por quem convida. A senha de um administrador
+se recupera no painel do Supabase.
 
 ## Antes de usar com clientes de verdade
 
-- No painel do Supabase, em Authentication, **desligue o cadastro de novos usuários**
-  e crie os acessos por convite. Com ele ligado, qualquer pessoa cria conta e loja
-  (sem ver as outras lojas).
-- O primeiro usuário cadastra a loja ao entrar. Para incluir os demais, por enquanto:
-  `insert into membros (loja_id, usuario_id, nome) values (...)`.
-- Sirva o sistema só por HTTPS: o cookie da sessão não é enviado sem ele.
+No painel do Supabase, em Authentication:
+
+- deixe **desligado o cadastro de novos usuários** (as contas nascem dos convites);
+- exija 8 caracteres na senha e a senha atual para trocá-la (não ligue exigências além
+  dessas: a senha recusada por elas gastaria o link de senha nova);
+- aumente o limite de tentativas de entrada por IP: todas saem do IP da Hostinger.
+
+Sirva o sistema só por HTTPS: o cookie da sessão não é enviado sem ele. O plano gratuito do
+Supabase não tem cópia de segurança e pausa sem uso; passe para o pago antes.
 
 ## Publicar
 
@@ -50,6 +67,9 @@ projeto `assistencia-tecnica-teste` do Supabase. Nada é publicado sozinho a cad
 O build usa `next build --webpack` porque o Linux da Hostinger é antigo demais para o
 Turbopack; o CI usa o mesmo comando. O pacote é o `git archive` do commit, e as duas
 variáveis do `.env.example` ficam nas configurações do site.
+
+A ordem é: migrações, Edge Function `acesso` (`supabase/functions/acesso`, com a conferência
+de JWT desligada, porque quem usa um convite ainda não tem sessão) e por fim o site.
 
 ## Rodar o sistema
 
