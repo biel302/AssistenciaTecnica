@@ -63,10 +63,12 @@ export function Folha({
       {papel === "venda" && (
         <>
           <Servicos os={os} comValor />
-          <p>
-            Recebido até agora: <strong>{escreverReais(os.recebido)}</strong>.
-            {os.falta > 0 && <> Falta pagar: <strong>{escreverReais(os.falta)}</strong>.</>}
-          </p>
+          {os.pagamento && (
+            <p>
+              Recebido até agora: <strong>{escreverReais(os.pagamento.recebido)}</strong>.
+              {os.pagamento.falta > 0 && <> Falta pagar: <strong>{escreverReais(os.pagamento.falta)}</strong>.</>}
+            </p>
+          )}
           <p>Este papel não é nota fiscal.</p>
         </>
       )}

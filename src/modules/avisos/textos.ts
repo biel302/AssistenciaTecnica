@@ -28,6 +28,8 @@ export const AVISOS: Record<string, string> = {
     "A tentativa anterior já tinha sido gravada, com os dados de antes.",
   prazo_invalido: "O prazo precisa ficar entre a abertura da OS e um ano depois dela.",
   so_o_dono: "Só o dono da loja pode fazer isto.",
+  so_a_gerencia: "Só o dono ou um gerente da loja pode fazer isto.",
+  so_o_atendimento: "O seu papel na loja não permite isto. Peça a um atendente, gerente ou dono.",
   so_o_administrador: "Só a administração do sistema pode fazer isto.",
   email_ja_cadastrado: "Este e-mail já tem uma conta. Escolha “Já tenho conta” e entre com a senha dela.",
   email_invalido: "Confira o e-mail.",
@@ -42,7 +44,7 @@ export const AVISOS: Record<string, string> = {
   ja_participa: "Você já faz parte da equipe desta loja. O convite continua valendo para outra pessoa.",
   membro_nao_encontrado: "Esta pessoa não está mais na equipe.",
   senha_fora_do_alcance:
-    "Você só pode trocar a senha de funcionário que trabalha apenas nesta loja e não era dono nos últimos 30 dias. Para os outros casos, peça à administração do sistema.",
+    "Você só pode trocar a senha de quem trabalha apenas nesta loja e não é dono nem era nos últimos 30 dias. Para os outros casos, peça à administração do sistema.",
   loja_sem_dono: "A loja precisa de pelo menos um dono. Torne outra pessoa dona antes.",
   baixa_antes_da_entrega: "Só dá para dar baixa no saldo de uma OS entregue.",
   nada_a_receber: "Esta OS não tem mais nada a receber.",

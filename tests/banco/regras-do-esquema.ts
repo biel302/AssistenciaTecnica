@@ -7,6 +7,14 @@ import type { Banco } from "./ajuda";
 const SEM_LOJA_ID = ["lojas"];
 const REFERENCIA = ["os_transicoes", "checklist_itens"];
 
+/**
+ * O que toda a equipe alcança, técnico incluído. O resto pede um papel: exigir_papel na função,
+ * minhas_lojas_desde na política. Incluir um nome aqui é decidir que o técnico pode.
+ */
+const FUNCOES_DE_TODOS = ["adicionar_item_os", "remover_item_os", "registrar_teste_os", "aceitar_convite", "criar_loja"];
+const TABELAS_DE_TODOS = ["lojas", "membros", "ordens_servico", "os_historico", "os_checklist", "os_correcoes", "os_itens", "os_senhas"];
+const lista = (nomes: string[]) => nomes.map((n) => `'${n}'`).join(", ");
+
 const REGRAS = [
   {
     motivo: "tabela sem RLS: qualquer usuário lê tudo. Use enable row level security.",
@@ -68,10 +76,30 @@ const REGRAS = [
   },
   {
     // Quem o usuário não consegue chamar (só a chave de serviço) fica de fora.
-    motivo: "função security definer que não chama privado.exigir_loja, exigir_dono ou exigir_administrador: ela ignora RLS e atende qualquer loja.",
+    motivo: "função security definer que não chama privado.exigir_loja, exigir_papel, exigir_dono ou exigir_administrador: ela ignora RLS e atende qualquer loja.",
     sql: `select proname as alvo from pg_proc where pronamespace = 'public'::regnamespace
           and prosecdef and has_function_privilege('authenticated', oid, 'execute')
-          and prosrc !~ 'perform\\s+privado\\.exigir_(loja|dono|administrador)\\('`,
+          and prosrc !~ 'perform\\s+privado\\.exigir_(loja|papel|dono|administrador)\\('`,
+  },
+  {
+    motivo: "aberta a toda a equipe sem estar na lista: use privado.exigir_papel, ou inclua em FUNCOES_DE_TODOS.",
+    sql: `select proname as alvo from pg_proc where pronamespace = 'public'::regnamespace
+          and prosecdef and has_function_privilege('authenticated', oid, 'execute')
+          and prosrc !~ 'perform\\s+privado\\.exigir_(papel|dono|administrador)\\(' and proname not in (${lista(FUNCOES_DE_TODOS)})`,
+  },
+  {
+    motivo: "visível a toda a equipe sem estar na lista: use privado.minhas_lojas_desde, ou inclua em TABELAS_DE_TODOS.",
+    sql: `select tablename || ': ' || policyname as alvo from pg_policies where schemaname = 'public'
+          and tablename <> all ($2) and tablename not in (${lista(TABELAS_DE_TODOS)})
+          and (coalesce(qual, '') || coalesce(with_check, '')) not like '%minhas_lojas_desde%'`,
+  },
+  {
+    // O que a pessoa vê depende do papel; a regra não pode depender.
+    motivo: "função que decide lendo uma view da tela: para quem não vê, a conta some e a regra deixa de valer. Leia as tabelas ou uma view de privado.",
+    sql: `select p.proname || ': ' || c.relname as alvo from pg_proc p
+          join pg_class c on c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
+          where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace)
+          and p.prosrc ~ ('public\\.' || c.relname || '\\M')`,
   },
   {
     motivo: "função security definer sem set search_path = '': pode ser enganada por objeto de mesmo nome.",

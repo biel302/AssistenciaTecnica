@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Campo } from "./campo";
 
 export type LinkNovo = { token: string } & (
-  | { tipo: "equipe"; loja: string }
+  | { tipo: "equipe"; loja: string; papel: string }
   | { tipo: "loja_nova" }
   | { tipo: "senha"; pessoa: string }
 );
@@ -11,7 +11,7 @@ export type LinkNovo = { token: string } & (
 function textos(link: LinkNovo): { recado: string; aviso: string } {
   switch (link.tipo) {
     case "equipe":
-      return { recado: `Este é o seu convite para a equipe da ${link.loja}:`, aviso: "Vale por 7 dias, para uma pessoa. Quem usar entra como funcionário." };
+      return { recado: `Este é o seu convite para a equipe da ${link.loja}, como ${link.papel}:`, aviso: `Vale por 7 dias, para uma pessoa. Quem usar entra como ${link.papel}.` };
     case "loja_nova":
       return { recado: "Cadastre a sua loja no sistema por aqui:", aviso: "Vale por 7 dias, para uma loja. Quem usar vira o dono dela." };
     case "senha":

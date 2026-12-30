@@ -18,7 +18,8 @@ async function pedir(banco: Banco, sql: string, valores: unknown[] = []): Promis
   return rows[0]?.v ?? "";
 }
 
-const convidar = (banco: Banco, lojaId: string) => pedir(banco, "select public.criar_convite($1) as v", [lojaId]);
+const convidar = (banco: Banco, lojaId: string, papel = "atendente") =>
+  pedir(banco, "select public.criar_convite($1, $2) as v", [lojaId, papel]);
 const ACEITAR = "select public.aceitar_convite($1, $2)";
 const MUDAR_PAPEL = "select public.mudar_papel($1, $2, $3)";
 const REMOVER = "select public.remover_membro($1, $2)";
@@ -32,16 +33,16 @@ async function comoServico(banco: Banco, sql: string, valores: unknown[]) {
 }
 const consumir = (banco: Banco, token: string) => comoServico(banco, "select public.consumir_link_de_senha($1)", [token]);
 
-/** A loja de Ana (dona) com Beto (funcionário), que entrou por convite. */
-const comEquipe = (acao: (banco: Banco, ids: { lojaId: string; dono: string; funcionario: string }) => Promise<void>) =>
+/** A loja de Ana (dona) com Beto (atendente), que entrou por convite. */
+const comEquipe = (acao: (banco: Banco, ids: { lojaId: string; dono: string; atendente: string }) => Promise<void>) =>
   desfazendo(async (banco) => {
     const { lojaId, usuarioId: dono } = await criarLoja(banco);
-    const funcionario = await criarUsuario(banco);
+    const atendente = await criarUsuario(banco);
     await entrarComo(banco, dono);
     const convite = await convidar(banco, lojaId);
-    await entrarComo(banco, funcionario);
+    await entrarComo(banco, atendente);
     await banco.query(ACEITAR, [convite, " Beto "]);
-    await acao(banco, { lojaId, dono, funcionario });
+    await acao(banco, { lojaId, dono, atendente });
   });
 
 async function tornarAdministrador(banco: Banco, usuarioId: string) {
@@ -49,31 +50,11 @@ async function tornarAdministrador(banco: Banco, usuarioId: string) {
     banco.query("insert into privado.administradores values ($1)", [usuarioId]));
 }
 
-test("o convite coloca a pessoa como funcionário, e funcionário não faz o que é do dono", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
-    const { rows } = await banco.query("select nome, papel from public.membros where usuario_id = $1", [funcionario]);
-    expect(rows).toEqual([{ nome: "Beto", papel: "funcionario" }]);
-    for (const [sql, valores] of [
-      ["select public.criar_convite($1)", [lojaId]],
-      ["select public.links_da_equipe($1)", [lojaId]],
-      [MUDAR_PAPEL, [lojaId, funcionario, "dono"]],
-      [REMOVER, [lojaId, dono]],
-      [LINK_DE_SENHA, [lojaId, dono]],
-      ["select public.estornar_lancamento($1, gen_random_uuid(), 'x')", [lojaId]],
-      ["select public.baixar_saldo_os($1, gen_random_uuid(), 'x')", [lojaId]],
-    ] as const) {
-      expect(await erroDe(banco, sql, [...valores])).toContain("so_o_dono");
-    }
-    expect((await banco.query("update public.lojas set nome = 'Minha'")).rowCount).toBe(0);
-    // O dia a dia continua com ele.
-    expect(await erroDe(banco, "select public.abrir_caixa($1, 0)", [lojaId])).toBeNull();
-  }));
-
 test("um convite vale para uma pessoa, uma vez", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
+  comEquipe(async (banco, { lojaId, dono, atendente }) => {
     await entrarComo(banco, dono);
     const convite = await convidar(banco, lojaId);
-    // O dono abre o próprio link: não vira funcionário nem gasta o convite.
+    // O dono abre o próprio link: não vira atendente nem gasta o convite.
     expect(await erroDe(banco, ACEITAR, [convite, "Ana"])).toContain("ja_participa");
     const caio = await criarUsuario(banco);
     await entrarComo(banco, caio);
@@ -90,11 +71,11 @@ test("um convite vale para uma pessoa, uma vez", () =>
     await banco.query(REMOVER, [lojaId, caio]);
     await entrarComo(banco, caio);
     expect(await erroDe(banco, ACEITAR, [convite, "Caio"])).toContain("sem_acesso_a_loja");
-    expect(funcionario).not.toBe(caio);
+    expect(atendente).not.toBe(caio);
   }));
 
 test("convite vencido, cancelado ou de quem deixou de ser dono não entra", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
+  comEquipe(async (banco, { lojaId, dono, atendente }) => {
     await entrarComo(banco, dono);
     const vencido = await convidar(banco, lojaId);
     await virarAdministrador(banco);
@@ -106,26 +87,26 @@ test("convite vencido, cancelado ou de quem deixou de ser dono não entra", () =
     await banco.query("select public.cancelar_link($1)", [rows[0]?.id]);
     // Beto vira dono e tira Ana, que tinha guardado um convite para voltar.
     const guardado = await convidar(banco, lojaId);
-    await banco.query(MUDAR_PAPEL, [lojaId, funcionario, "dono"]);
-    await entrarComo(banco, funcionario);
+    await banco.query(MUDAR_PAPEL, [lojaId, atendente, "dono"]);
+    await entrarComo(banco, atendente);
     await banco.query(REMOVER, [lojaId, dono]);
     await entrarComo(banco, dono);
     for (const token of [vencido, cancelado, guardado]) {
       expect(await erroDe(banco, ACEITAR, [token, "Ana"])).toContain("link_vencido");
     }
-    await entrarComo(banco, funcionario);
+    await entrarComo(banco, atendente);
     expect((await banco.query("select id from public.links_da_equipe($1)", [lojaId])).rows).toEqual([]);
   }));
 
 test("quem sai perde o acesso na hora, continua no histórico e pode voltar", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
+  comEquipe(async (banco, { lojaId, dono, atendente }) => {
     await banco.query("select public.abrir_caixa($1, 0)", [lojaId]);
     await entrarComo(banco, dono);
-    await banco.query(REMOVER, [lojaId, funcionario]);
+    await banco.query(REMOVER, [lojaId, atendente]);
     expect((await banco.query("select aberto_por_nome from public.caixas_lista")).rows).toEqual([{ aberto_por_nome: "Beto" }]);
-    expect(await erroDe(banco, REMOVER, [lojaId, funcionario])).toContain("membro_nao_encontrado");
+    expect(await erroDe(banco, REMOVER, [lojaId, atendente])).toContain("membro_nao_encontrado");
     const volta = await convidar(banco, lojaId);
-    await entrarComo(banco, funcionario);
+    await entrarComo(banco, atendente);
     expect((await banco.query("select from public.lojas")).rows).toHaveLength(0);
     expect(await erroDe(banco, "select public.fechar_caixa($1, '{}')", [lojaId])).toContain("sem_acesso_a_loja");
     await banco.query(ACEITAR, [volta, "Beto"]);
@@ -135,11 +116,11 @@ test("quem sai perde o acesso na hora, continua no histórico e pode voltar", ()
   }));
 
 test("a loja nunca fica sem dono", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
+  comEquipe(async (banco, { lojaId, dono, atendente }) => {
     await entrarComo(banco, dono);
     expect(await erroDe(banco, REMOVER, [lojaId, dono])).toContain("loja_sem_dono");
-    expect(await erroDe(banco, MUDAR_PAPEL, [lojaId, dono, "funcionario"])).toContain("loja_sem_dono");
-    await banco.query(MUDAR_PAPEL, [lojaId, funcionario, "dono"]);
+    expect(await erroDe(banco, MUDAR_PAPEL, [lojaId, dono, "atendente"])).toContain("loja_sem_dono");
+    await banco.query(MUDAR_PAPEL, [lojaId, atendente, "dono"]);
     expect(await erroDe(banco, REMOVER, [lojaId, dono])).toBeNull();
   }));
 
@@ -158,20 +139,20 @@ test("dois donos tirando um ao outro ao mesmo tempo: sobra um", async () => {
 });
 
 test("rebaixar outro dono não abre caminho para a senha dele", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
+  comEquipe(async (banco, { lojaId, dono, atendente }) => {
     await entrarComo(banco, dono);
-    await banco.query(MUDAR_PAPEL, [lojaId, funcionario, "dono"]);
-    await banco.query(MUDAR_PAPEL, [lojaId, funcionario, "funcionario"]);
-    expect(await erroDe(banco, LINK_DE_SENHA, [lojaId, funcionario])).toContain("senha_fora_do_alcance");
+    await banco.query(MUDAR_PAPEL, [lojaId, atendente, "dono"]);
+    await banco.query(MUDAR_PAPEL, [lojaId, atendente, "atendente"]);
+    expect(await erroDe(banco, LINK_DE_SENHA, [lojaId, atendente])).toContain("senha_fora_do_alcance");
     // Nem removendo e convidando de volta. O nome continua o de antes.
-    await banco.query(MUDAR_PAPEL, [lojaId, funcionario, "dono"]);
-    await banco.query(REMOVER, [lojaId, funcionario]);
+    await banco.query(MUDAR_PAPEL, [lojaId, atendente, "dono"]);
+    await banco.query(REMOVER, [lojaId, atendente]);
     const convite = await convidar(banco, lojaId);
-    await entrarComo(banco, funcionario);
+    await entrarComo(banco, atendente);
     await banco.query(ACEITAR, [convite, "Outro nome"]);
     await entrarComo(banco, dono);
-    expect(await erroDe(banco, LINK_DE_SENHA, [lojaId, funcionario])).toContain("senha_fora_do_alcance");
-    expect(await pedir(banco, "select nome as v from public.membros where usuario_id = $1", [funcionario])).toBe("Beto");
+    expect(await erroDe(banco, LINK_DE_SENHA, [lojaId, atendente])).toContain("senha_fora_do_alcance");
+    expect(await pedir(banco, "select nome as v from public.membros where usuario_id = $1", [atendente])).toBe("Beto");
   }));
 
 test("ao mesmo tempo: um convite serve a uma pessoa, e só um link de senha vale", async () => {
@@ -254,11 +235,11 @@ test("o convite tem teto de contas, e as funções do servidor não atendem usu�
     expect(rows).toEqual([{ finalidade: "equipe", loja_nome: "Loja", pessoa_nome: null }]);
   }));
 
-test("o dono troca a senha de quem é só funcionário dele", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
+test("o dono troca a senha de quem só trabalha na loja dele", () =>
+  comEquipe(async (banco, { lojaId, dono, atendente }) => {
     await entrarComo(banco, dono);
-    const antigo = await pedir(banco, LINK_DE_SENHA, [lojaId, funcionario]);
-    const novo = await pedir(banco, LINK_DE_SENHA, [lojaId, funcionario]);
+    const antigo = await pedir(banco, LINK_DE_SENHA, [lojaId, atendente]);
+    const novo = await pedir(banco, LINK_DE_SENHA, [lojaId, atendente]);
     expect(await consumir(banco, antigo)).toContain("link_vencido");
     expect(await consumir(banco, novo)).toBeNull();
     expect(await consumir(banco, novo)).toContain("link_ja_usado");
@@ -269,21 +250,21 @@ test("o dono troca a senha de quem é só funcionário dele", () =>
   }));
 
 test("o link de senha não alcança outro dono, quem tem outra loja nem a administração", () =>
-  comEquipe(async (banco, { lojaId, dono, funcionario }) => {
+  comEquipe(async (banco, { lojaId, dono, atendente }) => {
     const pedirSenha = async () => {
       await entrarComo(banco, dono);
-      return erroDe(banco, LINK_DE_SENHA, [lojaId, funcionario]);
+      return erroDe(banco, LINK_DE_SENHA, [lojaId, atendente]);
     };
     await entrarComo(banco, dono);
-    const guardado = await pedir(banco, LINK_DE_SENHA, [lojaId, funcionario]);
-    await tornarAdministrador(banco, funcionario);
+    const guardado = await pedir(banco, LINK_DE_SENHA, [lojaId, atendente]);
+    await tornarAdministrador(banco, atendente);
     expect(await pedirSenha()).toContain("senha_fora_do_alcance");
     // O link já estava na mão do dono quando a pessoa ganhou mais acesso.
     expect(await consumir(banco, guardado)).toContain("link_vencido");
     await virarAdministrador(banco);
     await banco.query("delete from privado.administradores");
     const outra = await criarLoja(banco);
-    await banco.query("insert into public.membros (loja_id, usuario_id, nome, papel) values ($1, $2, 'Beto', 'funcionario')", [outra.lojaId, funcionario]);
+    await banco.query("insert into public.membros (loja_id, usuario_id, nome, papel) values ($1, $2, 'Beto', 'atendente')", [outra.lojaId, atendente]);
     expect(await pedirSenha()).toContain("senha_fora_do_alcance");
     expect(await consumir(banco, guardado)).toContain("link_vencido");
     // Quem não é da equipe nem se procura.

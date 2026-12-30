@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icone } from "@/app/_ui/icone";
-import { souDono } from "@/modules/acesso";
+import { posso } from "@/modules/acesso";
 import { lerLancamentosDaOs, temCaixaAberto } from "@/modules/caixa";
 import { escreverTelefone } from "@/modules/telefone";
 import { lerOs, type OsCompleta } from "@/modules/ordem-servico";
-import { emDias, PROXIMO_PASSO, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
+import { emDias, PROXIMO_PASSO, PROXIMO_PASSO_DO_TECNICO, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
 import { textoDaGarantia, textoDoPrazo } from "../situacao";
 import { VoltarParaLista } from "../voltar-para-lista";
 import { ChecklistDaOs } from "./checklist-da-os";
@@ -46,12 +46,12 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
   if (!os) notFound();
 
   const alvo = { lojaId, osId: os.id };
-  const [lancamentos, caixaAberto, dono] = await Promise.all([
-    lerLancamentosDaOs(alvo), temCaixaAberto(lojaId), souDono(lojaId),
+  const [lancamentos, caixaAberto, atende, podeEstornar] = await Promise.all([
+    lerLancamentosDaOs(alvo), temCaixaAberto(lojaId), posso(lojaId, "atender"), posso(lojaId, "estornar"),
   ]);
   const garantia = textoDaGarantia(os);
   const prazo = textoDoPrazo(os);
-  const whatsapp = linkDoWhatsApp(os);
+  const whatsapp = atende ? linkDoWhatsApp(os) : null;
   const semTeste = (momento: "entrada" | "saida") =>
     os.checklist.every((t) => t.momento !== momento || t.resultado === "nao_testado");
 
@@ -68,13 +68,13 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
         <div>
           <h1>OS {os.numero}: {os.modelo}</h1>
           <p style={{ marginTop: 6 }}>
-            <Link href={`/loja/${lojaId}/clientes/${os.clienteId}`}>{os.clienteNome}</Link>
+            {atende ? <Link href={`/loja/${lojaId}/clientes/${os.clienteId}`}>{os.clienteNome}</Link> : os.clienteNome}
             {os.clienteTelefone && `, ${escreverTelefone(os.clienteTelefone)}`}
             <span className="nota"> · {TIPOS[os.tipoAparelho]}</span>
           </p>
         </div>
         <div className="botoes">
-          <Link className="botao" href={`/loja/${lojaId}/os/${os.numero}/imprimir/${papelDoMomento(os)}`}>Imprimir</Link>
+          {atende && <Link className="botao" href={`/loja/${lojaId}/os/${os.numero}/imprimir/${papelDoMomento(os)}`}>Imprimir</Link>}
           {whatsapp && (
             <a className="botao" href={whatsapp} target="_blank" rel="noreferrer">Avisar no WhatsApp</a>
           )}
@@ -99,16 +99,16 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
           </div>
           {prazo && <div className={prazo.atrasado ? "demorando" : undefined}>{prazo.texto}</div>}
         </div>
-        {os.naLoja && os.situacao !== "entregue" && <p className="proximo"><Icone nome="dica" /><span>{PROXIMO_PASSO[os.situacao]}</span></p>}
+        {os.naLoja && os.situacao !== "entregue" && <p className="proximo"><Icone nome="dica" /><span>{(atende ? PROXIMO_PASSO : PROXIMO_PASSO_DO_TECNICO)[os.situacao]}</span></p>}
         <MudarSituacao
           os={alvo}
           situacao={os.situacao}
           naLoja={os.naLoja}
-          proximas={os.proximas}
-          podeRetirar={os.podeRetirarSemConserto}
+          proximas={os.proximas.filter((p) => atende || p.para !== "entregue")}
+          podeRetirar={atende && os.podeRetirarSemConserto}
           semTeste={{ entrada: semTeste("entrada"), saida: semTeste("saida") }}
           total={os.total}
-          falta={os.falta}
+          falta={os.pagamento?.falta ?? null}
           acessorios={os.acessorios}
         />
       </section>
@@ -127,6 +127,7 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
             {os.naLoja && (
               <Corrigir
                 os={alvo}
+                comCliente={atende}
                 atual={{
                   modelo: os.modelo,
                   relato: os.relato,
@@ -140,8 +141,10 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
             )}
           </section>
           <Itens os={alvo} itens={os.itens} total={os.total} podeMudar={os.naLoja} />
-          <Receber os={alvo} total={os.total} recebido={os.recebido} falta={os.falta} baixas={os.baixas} lancamentos={lancamentos} caixaAberto={caixaAberto} dono={dono} entregue={os.situacao === "entregue"} />
-          {(os.notas.length > 0 || os.total > 0) && <Notas os={alvo} notas={os.notas} />}
+          {os.pagamento && (
+            <Receber os={alvo} total={os.total} {...os.pagamento} lancamentos={lancamentos} caixaAberto={caixaAberto} podeEstornar={podeEstornar} entregue={os.situacao === "entregue"} />
+          )}
+          {atende && (os.notas.length > 0 || os.total > 0) && <Notas os={alvo} notas={os.notas} />}
           <FotosDaOs os={{ ...alvo, numero: os.numero }} fotos={os.fotos} podeEnviar={os.naLoja} />
           <ChecklistDaOs os={alvo} testes={os.checklist} entradaAberta={os.situacao === "aberta"} naLoja={os.naLoja} />
         </div>

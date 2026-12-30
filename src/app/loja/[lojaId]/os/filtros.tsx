@@ -13,11 +13,14 @@ export function Filtros({
   busca,
   ativo,
   contagem,
+  comDinheiro,
 }: {
   lojaId: string;
   busca: string;
   ativo: Filtro;
   contagem: Record<Filtro, number>;
+  /** Quem não vê pagamentos não tem o que filtrar neles. */
+  comDinheiro: boolean;
 }) {
   const faixa = useRef<HTMLElement>(null);
   // No celular a faixa rola: o filtro ativo precisa estar à vista.
@@ -28,7 +31,7 @@ export function Filtros({
 
   return (
     <nav className="filtros" aria-label="Filtrar por situação" ref={faixa}>
-      {(Object.keys(FILTROS) as Filtro[]).filter((f) => !ALERTAS[f] || f === ativo || (busca === "" && contagem[f] > 0)).map((f) => (
+      {(Object.keys(FILTROS) as Filtro[]).filter((f) => comDinheiro || f !== "a-receber").filter((f) => !ALERTAS[f] || f === ativo || (busca === "" && contagem[f] > 0)).map((f) => (
         <Link
           key={f}
           className={`botao ${ALERTAS[f] ?? ""}`}

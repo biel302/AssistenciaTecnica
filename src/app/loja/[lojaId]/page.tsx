@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Bloco, Selo } from "@/app/_ui/bloco";
 import { Espera } from "@/app/_ui/espera";
 import { Icone, type NomeDeIcone } from "@/app/_ui/icone";
-import { souDono } from "@/modules/acesso";
+import { posso } from "@/modules/acesso";
 import { lerUltimoCaixa } from "@/modules/caixa";
 import { lerLoja } from "@/modules/loja";
 import { faltamNaLoja } from "@/modules/loja/regras";
@@ -15,18 +15,18 @@ export const metadata: Metadata = { title: "Início" };
 
 export default async function Inicio({ params }: PageProps<"/loja/[lojaId]">) {
   const { lojaId } = await params;
-  const [{ contagem, aReceber }, caixa, loja, dono] = await Promise.all([
-    contarOs(lojaId), lerUltimoCaixa(lojaId), lerLoja(lojaId), souDono(lojaId),
+  const [{ contagem, aReceber }, caixa, loja, dono, gerencia, atende] = await Promise.all([
+    contarOs(lojaId), lerUltimoCaixa(lojaId), lerLoja(lojaId), posso(lojaId, "loja"), posso(lojaId, "equipe"), posso(lojaId, "atender"),
   ]);
   const faltam = dono ? faltamNaLoja(loja) : [];
   const comecando = dono && (contagem.todas === 0 || caixa === null);
-  const pendencias = listarPendencias({ contagem, aReceber, caixa, faltamNaLoja: faltam, comecando });
+  const pendencias = listarPendencias({ contagem, aReceber, caixa, faltamNaLoja: faltam, comecando, soConserto: !atende });
   const base = `/loja/${lojaId}` as const;
   return (
     <>
       <div className="cabeca">
         <h1>Início</h1>
-        <Link className="botao principal" href={`${base}/os/nova`}><Icone nome="mais" />Nova OS<Espera /></Link>
+        {atende && <Link className="botao principal" href={`${base}/os/nova`}><Icone nome="mais" />Nova OS<Espera /></Link>}
       </div>
       <Form action={`${base}/os`} role="search" className="busca com-botao">
         <input type="search" name="busca" maxLength={100} autoComplete="off" aria-label="Procurar uma OS" placeholder="Número, cliente ou aparelho" />
@@ -64,12 +64,19 @@ export default async function Inicio({ params }: PageProps<"/loja/[lojaId]">) {
         )}
         <Bloco titulo="O que você pode fazer" icone="dica">
           <ul className="linhas em-duas">
-            <Atalho href={`${base}/os`} icone="os" nome="Acompanhar os consertos" nota="Situação, dias na loja, prazo e garantia de cada aparelho." />
-            <Atalho href={`${base}/caixa`} icone="caixa" nome="Cuidar do dinheiro" nota="Lançar entradas e saídas e conferir no fim do dia." />
-            <Atalho href={`${base}/clientes`} icone="clientes" nome="Achar alguém" nota="Telefone, cadastro e tudo o que a pessoa já consertou." />
-            {dono
-              ? <Atalho href={`${base}/ajustes`} icone="equipe" nome="Chamar a equipe" nota="Convide funcionários por link e complete os dados da loja." />
-              : <Atalho href={`${base}/ajustes`} icone="cadeado" nome="Trocar a sua senha" nota="E ver com qual conta você entrou." />}
+            <Atalho href={`${base}/os`} icone="os" nome={atende ? "Acompanhar os consertos" : "Trabalhar nos consertos"} nota={atende ? "Situação, dias na loja, prazo e garantia de cada aparelho." : "Atualize a situação, o checklist, as fotos e as peças de cada aparelho."} />
+            {!atende && (
+              <Atalho href={`${base}/os?filtro=aguardando-aprovacao` as Route} icone="relogio" nome="Ver o que espera aprovação" nota="Para saber o que ainda não pode ser consertado." />
+            )}
+            {atende && (
+              <>
+                <Atalho href={`${base}/caixa`} icone="caixa" nome="Cuidar do dinheiro" nota="Lançar entradas e saídas e conferir no fim do dia." />
+                <Atalho href={`${base}/clientes`} icone="clientes" nome="Achar alguém" nota="Telefone, cadastro e tudo o que a pessoa já consertou." />
+              </>
+            )}
+            {gerencia
+              ? <Atalho href={`${base}/ajustes`} icone="equipe" nome="Chamar a equipe" nota="Convide atendentes e técnicos por link." />
+              : <Atalho href={`${base}/ajustes`} icone="cadeado" nome="Trocar a sua senha" nota="E ver o que o seu papel pode fazer." />}
           </ul>
         </Bloco>
       </div>

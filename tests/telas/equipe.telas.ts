@@ -27,13 +27,14 @@ async function criarContaPeloConvite(page: Page, nome: string, email: string) {
   await page.getByLabel("Crie uma senha").fill(SENHA);
 }
 
-test("convite: a pessoa cria a conta, trabalha como funcionário, troca a senha por link e sai da equipe", async ({ page, browser }, { project }) => {
+test("convite: a pessoa cria a conta, trabalha como atendente, troca a senha por link e sai da equipe", async ({ page, browser }, { project }) => {
   test.setTimeout(90_000);
   const nome = `Caio ${project.name}`;
   const email = `caio-${project.name}-${Date.now()}@exemplo.test`;
   await entrar(page);
   await page.getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("button", { name: "Convidar para a equipe" }).click();
+  await page.getByRole("button", { name: "Criar convite" }).click();
   const caio = await emOutroAparelho(browser, await lerLink(page));
   await expect(caio.getByRole("heading", { name: "Entrar na equipe da Loja Centro" })).toBeVisible();
   await criarContaPeloConvite(caio, nome, "ana@exemplo.test");
@@ -48,13 +49,23 @@ test("convite: a pessoa cria a conta, trabalha como funcionário, troca a senha 
   await expect(caio.getByText("Faltam dados da loja")).toHaveCount(0);
   await expect(caio.getByRole("region", { name: "Primeiros passos" })).toHaveCount(0);
 
-  // Funcionário: sem estorno, sem equipe, sem dados da loja.
+  // Atendente: sem estorno, sem equipe, sem dados da loja.
   await caio.getByRole("link", { name: "Caixa", exact: true }).click();
   await expect(caio.getByRole("heading", { name: "Operações deste caixa" })).toBeVisible();
   await expect(caio.getByRole("button", { name: /^Estornar/ })).toHaveCount(0);
   await caio.getByRole("link", { name: "Ajustes" }).click();
   await expect(caio.getByRole("heading", { name: "Minha conta" })).toBeVisible();
   await expect(caio.getByRole("heading", { name: "Equipe" })).toHaveCount(0);
+
+  // De atendente a técnico, e a tela dele muda junto.
+  await page.reload();
+  await page.getByRole("button", { name: `Opções de ${nome}` }).click();
+  await page.getByRole("button", { name: "Mudar o papel" }).click();
+  await page.getByRole("radio", { name: /^Técnico/ }).check();
+  await page.getByRole("button", { name: "Tornar técnico" }).click();
+  await expect(page.getByText(`${nome} agora é técnico.`)).toBeVisible();
+  await caio.reload();
+  await expect(caio.getByRole("link", { name: "Caixa", exact: true })).toHaveCount(0);
 
   // O dono vê a pessoa e gera um link de senha para ela.
   await page.reload();
@@ -142,15 +153,24 @@ test("o foco do teclado nunca cai no topo da página ao recusar, voltar ou cance
   await expect(page.getByLabel("Senha atual")).toBeFocused();
   await page.getByRole("button", { name: "Voltar" }).click();
   expect(await foco()).not.toBe("BODY");
-  // Tornar dono pede confirmação, e voltar não muda nada.
+  // Mudar o papel pede confirmação, e voltar não muda nada.
   await page.getByRole("button", { name: "Opções de Beto" }).click();
-  await page.getByRole("button", { name: "Tornar dono" }).click();
+  await page.getByRole("button", { name: "Mudar o papel" }).click();
+  await expect(page.getByRole("radio", { name: /^Atendente/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Escolha outro papel" })).toBeDisabled();
+  await page.getByRole("radio", { name: /^Dono/ }).check();
+  await expect(page.getByRole("button", { name: "Tornar dono" })).toBeEnabled();
   await expect(page.getByText("Beto vai poder estornar")).toBeVisible();
   await page.getByRole("button", { name: "Voltar" }).click();
   expect(await foco()).not.toBe("BODY");
   await page.getByRole("button", { name: "Convidar para a equipe" }).click();
+  await expect(page.getByRole("radio", { name: /^Atendente/ })).toBeFocused();
+  await page.getByRole("button", { name: "Voltar" }).click();
+  expect(await foco()).not.toBe("BODY");
+  await page.getByRole("button", { name: "Convidar para a equipe" }).click();
+  await page.getByRole("button", { name: "Criar convite" }).click();
   await page.getByRole("button", { name: "Já enviei" }).click();
-  await page.getByRole("button", { name: "Cancelar convite" }).first().click();
+  await page.getByRole("button", { name: /^Cancelar convite/ }).first().click();
   await expect.poll(foco).not.toBe("BODY");
 });
 

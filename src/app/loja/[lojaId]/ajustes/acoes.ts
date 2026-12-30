@@ -1,6 +1,7 @@
 "use server";
 import { gravar } from "@/app/_ui/gravar";
-import { type Papel, trocarMinhaSenha } from "@/modules/acesso";
+import { trocarMinhaSenha } from "@/modules/acesso";
+import type { Papel } from "@/modules/acesso/papeis";
 import { type Resultado, tentar } from "@/modules/avisos";
 import { DOCUMENTO_INVALIDO, lerDocumento } from "@/modules/documento";
 import { cancelarLink, criarConvite, gerarLinkDeSenha, mudarPapel, removerMembro } from "@/modules/equipe";
@@ -26,8 +27,8 @@ export async function acaoSalvarLoja(lojaId: string, textos: TextosDaLoja): Prom
 }
 
 /** Devolve o token do convite. */
-export async function acaoConvidar(lojaId: string): Promise<Resultado<string>> {
-  return gravar(() => criarConvite(lojaId));
+export async function acaoConvidar(lojaId: string, papel: Papel): Promise<Resultado<string>> {
+  return gravar(() => criarConvite(lojaId, papel));
 }
 
 export async function acaoGerarLinkDeSenha(lojaId: string, usuarioId: string): Promise<Resultado<string>> {

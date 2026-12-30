@@ -17,7 +17,7 @@ export default async function Inicio() {
         <>
           <h1>Você ainda não está em uma loja</h1>
           <p>
-            Peça um convite ao dono da loja e abra o link que ele enviar, neste mesmo aparelho.
+            Peça um convite ao dono ou ao gerente da loja e abra o link, neste mesmo aparelho.
             Sua conta: {await meuEmail()}.
           </p>
         </>

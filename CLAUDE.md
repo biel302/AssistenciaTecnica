@@ -29,7 +29,7 @@ mudar o banco, rode `npm run banco:tipos`.
 - **Retirada**: o aparelho saiu da loja, com ou sem conserto. **Entregue**: saiu consertado.
 - **Estorno**: lançamento contrário que anula outro. Lançamento não se edita nem apaga.
 - **Baixa**: desistir de receber o que falta de uma OS entregue. Não é estorno e não mexe no caixa.
-- **Dono** e **Funcionário**: papéis na loja. **Administração**: quem libera lojas, sem ver o interior delas.
+- **Dono**, **Gerente**, **Atendente** e **Técnico**: papéis na loja, do que pode mais para o que pode menos; cada um pode tudo o que o seguinte pode. **Administração**: quem libera lojas, sem ver o interior delas.
 
 ## Como trabalhar aqui
 

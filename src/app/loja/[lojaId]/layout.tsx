@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { minhasLojas, souAdministrador } from "@/modules/acesso";
+import { minhasLojas, posso, souAdministrador } from "@/modules/acesso";
 import { Icone } from "@/app/_ui/icone";
 import { EnvioDeFotos } from "./fotos/envio";
 import { ItemDoTrilho } from "./item-do-trilho";
@@ -8,7 +8,7 @@ import { Sair } from "./sair";
 
 export default async function LayoutDaLoja({ children, params }: LayoutProps<"/loja/[lojaId]">) {
   const { lojaId } = await params;
-  const [lojas, administrador] = await Promise.all([minhasLojas(), souAdministrador()]);
+  const [lojas, administrador, caixa, atende] = await Promise.all([minhasLojas(), souAdministrador(), posso(lojaId, "caixa"), posso(lojaId, "atender")]);
   const loja = lojas.find((l) => l.id === lojaId);
   if (!loja) notFound();
   return (
@@ -18,8 +18,8 @@ export default async function LayoutDaLoja({ children, params }: LayoutProps<"/l
         <div className="loja" title={loja.nome}>{loja.nome}</div>
         <ItemDoTrilho href={`/loja/${lojaId}`} icone="inicio" nome="Início" exato />
         <ItemDoTrilho href={`/loja/${lojaId}/os`} icone="os" nome="Ordens de serviço" curto="OS" />
-        <ItemDoTrilho href={`/loja/${lojaId}/caixa`} icone="caixa" nome="Caixa" />
-        <ItemDoTrilho href={`/loja/${lojaId}/clientes`} icone="clientes" nome="Clientes" />
+        {caixa && <ItemDoTrilho href={`/loja/${lojaId}/caixa`} icone="caixa" nome="Caixa" />}
+        {atende && <ItemDoTrilho href={`/loja/${lojaId}/clientes`} icone="clientes" nome="Clientes" />}
         <ItemDoTrilho href={`/loja/${lojaId}/ajustes`} icone="ajustes" nome="Ajustes" />
         {administrador && (
           <Link href="/administracao" className="so-largo">

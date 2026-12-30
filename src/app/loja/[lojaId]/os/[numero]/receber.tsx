@@ -22,7 +22,7 @@ export function Receber({
   lancamentos,
   baixas,
   caixaAberto,
-  dono,
+  podeEstornar,
   entregue,
 }: {
   os: { lojaId: string; osId: string };
@@ -33,7 +33,8 @@ export function Receber({
   lancamentos: Lancamento[];
   baixas: Baixa[];
   caixaAberto: boolean;
-  dono: boolean;
+  /** Também dá baixa. */
+  podeEstornar: boolean;
   entregue: boolean;
 }) {
   const [forma, setForma] = useState<FormaPagamento>("pix");
@@ -59,7 +60,7 @@ export function Receber({
           <><strong>Falta receber {escreverReais(falta)}</strong>{recebido > 0 && `. Já recebido: ${escreverReais(recebido)}`}</>
         ) : (
           <strong className="demorando">
-            Recebido a mais: {escreverReais(falta).replace("-", "")}. {dono ? "Estorne" : "Peça ao dono para estornar"} o recebimento e receba o valor certo.
+            Recebido a mais: {escreverReais(falta).replace("-", "")}. {podeEstornar ? "Estorne" : "Peça ao dono ou ao gerente para estornar"} o recebimento e receba o valor certo.
           </strong>
         )}
       </p>
@@ -97,14 +98,14 @@ export function Receber({
         </form>
       )}
       <p role="alert" className="erro">{aviso}</p>
-      {falta > 0 && entregue && dono && <BaixarSaldo os={os} falta={falta} />}
+      {falta > 0 && entregue && podeEstornar && <BaixarSaldo os={os} falta={falta} />}
       {baixas.map((b) => (
         <p key={b.id} style={{ marginTop: 8 }}>
           Baixa de {escreverReais(b.valor)}: {b.motivo}
           <span className="nota"> {escreverMomentoCurto(b.em)}{b.por && `, ${b.por}`}</span>
         </p>
       ))}
-      <Movimento lojaId={os.lojaId} lancamentos={lancamentos} podeEstornar={caixaAberto && dono} comLinkDaOs={false} />
+      <Movimento lojaId={os.lojaId} lancamentos={lancamentos} podeEstornar={caixaAberto && podeEstornar} comLinkDaOs={false} />
     </section>
   );
 }

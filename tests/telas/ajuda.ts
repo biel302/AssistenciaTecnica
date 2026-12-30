@@ -1,9 +1,9 @@
 import { type BrowserContext, expect, type Page } from "@playwright/test";
 
-export async function preencherEntrada(page: Page, senha = "senha-de-teste") {
+export async function preencherEntrada(page: Page, senha = "senha-de-teste", email = "ana@exemplo.test") {
   await page.goto("/");
   await expect(page).toHaveURL(/\/entrar$/);
-  await page.getByLabel("E-mail").fill("ana@exemplo.test");
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(senha);
   await page.getByRole("button", { name: "Entrar" }).click();
 }

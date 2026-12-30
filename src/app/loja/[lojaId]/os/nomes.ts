@@ -23,6 +23,17 @@ export const PROXIMO_PASSO: Record<Exclude<SituacaoOs, "entregue">, string> = {
   cancelada: "Avise o cliente para buscar o aparelho e registre a retirada quando ele levar.",
 };
 
+/** Onde o trabalho do técnico termina, o atendimento continua. */
+export const PROXIMO_PASSO_DO_TECNICO: typeof PROXIMO_PASSO = {
+  aberta: PROXIMO_PASSO.aberta,
+  aguardando_aprovacao: "O atendimento está esperando a resposta do cliente ao orçamento. Só continue depois da aprovação.",
+  em_reparo: PROXIMO_PASSO.em_reparo,
+  pronta: "O conserto terminou. O atendimento avisa o cliente e entrega. Se voltar a dar defeito, reabra o reparo.",
+  nao_aprovada: "O atendimento devolve o aparelho ao cliente.",
+  sem_solucao: "O atendimento devolve o aparelho ao cliente.",
+  cancelada: "O atendimento devolve o aparelho ao cliente.",
+};
+
 /** O que o botão diz para sair de uma situação e chegar em outra, na ordem de exibição. */
 const ACOES: Record<SituacaoOs, Partial<Record<SituacaoOs, string>>> = {
   aberta: {

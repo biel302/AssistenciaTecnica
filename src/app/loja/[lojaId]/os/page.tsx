@@ -5,6 +5,7 @@ import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
 import { escreverReais } from "@/modules/dinheiro";
 import { escreverTelefone } from "@/modules/telefone";
+import { posso } from "@/modules/acesso";
 import { contarOs, listarOs } from "@/modules/ordem-servico";
 import { DIAS_PARA_DEMORAR, ehFiltro, FILTROS, type SituacaoOs } from "@/modules/ordem-servico/regras";
 import { CampoDeBusca } from "../campo-de-busca";
@@ -22,7 +23,8 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
   const pedido = await searchParams;
   const busca = typeof pedido.busca === "string" ? pedido.busca.slice(0, 100) : "";
   // Quem procura um número quer achar a OS mesmo que o aparelho já tenha saído.
-  const escolhido = ehFiltro(pedido.filtro) ? pedido.filtro : null;
+  const atende = await posso(lojaId, "atender");
+  const escolhido = ehFiltro(pedido.filtro) && (atende || pedido.filtro !== "a-receber") ? pedido.filtro : null;
   const filtro = escolhido ?? (busca ? "todas" : "na-loja");
   const paginas = Math.min(Math.max(Math.trunc(Number(pedido.paginas)) || 1, 1), MAXIMO_DE_PAGINAS);
   const [{ ordens, total }, { contagem, aReceber }] = await Promise.all([
@@ -36,15 +38,17 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
     <>
       <div className="cabeca">
         <h1>Ordens de serviço</h1>
-        <Link className="botao principal" href={`/loja/${lojaId}/os/nova`}>
-          <Icone nome="mais" />
-          Nova OS
-          <Espera />
-        </Link>
+        {atende && (
+          <Link className="botao principal" href={`/loja/${lojaId}/os/nova`}>
+            <Icone nome="mais" />
+            Nova OS
+            <Espera />
+          </Link>
+        )}
       </div>
       <CampoDeBusca inicial={busca} filtro={escolhido} exemplo="Número, cliente, telefone ou aparelho" />
       <LembrarLista lojaId={lojaId} busca={busca} filtro={escolhido} />
-      <Filtros lojaId={lojaId} busca={busca} ativo={filtro} contagem={contagem} />
+      <Filtros lojaId={lojaId} busca={busca} ativo={filtro} contagem={contagem} comDinheiro={atende} />
       <p role="status" className="so-leitor">
         {total === 1 ? "1 OS encontrada" : `${total} OS encontradas`}
       </p>
@@ -54,14 +58,16 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
         </Aviso>
       )}
       {filtro === "prazo-vencido" && total > 0 && (
-        <Aviso tom="alerta"><strong>O dia prometido já passou.</strong> Avise o cliente e, dentro da OS, corrija o prazo. O mais atrasado vem primeiro.</Aviso>
+        <Aviso tom="alerta"><strong>O dia prometido já passou.</strong> {atende && "Avise o cliente e, dentro da OS, corrija o prazo. "}O mais atrasado vem primeiro.</Aviso>
       )}
       {filtro === "demorando" && total > 0 && (
         <Aviso tom="atencao"><strong>Há mais de {DIAS_PARA_DEMORAR} dias na loja.</strong> A garantia só começa na entrega. O que chegou antes vem primeiro.</Aviso>
       )}
       {ordens.length === 0 ? (
         <div className="vazio">
-          {contagem.todas === 0 ? (
+          {contagem.todas === 0 && !atende ? (
+            <p>Nenhuma OS ainda. Quando o atendimento abrir a primeira, ela aparece aqui.</p>
+          ) : contagem.todas === 0 ? (
             <>
               <p>Nenhuma OS ainda. A primeira leva menos de um minuto.</p>
               <Link className="botao principal" href={`/loja/${lojaId}/os/nova`}>Abrir a primeira OS</Link>

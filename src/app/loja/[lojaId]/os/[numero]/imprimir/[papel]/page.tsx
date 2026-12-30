@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
-import { souDono } from "@/modules/acesso";
+import { posso } from "@/modules/acesso";
 import { faltamNaLoja } from "@/modules/loja/regras";
 import { lerLoja } from "@/modules/loja";
 import { lerOs } from "@/modules/ordem-servico";
@@ -11,6 +11,7 @@ import { EditarLoja } from "../../../../ajustes/dados-da-loja";
 import { BotaoImprimir } from "../botao-imprimir";
 import { Folha } from "../folha";
 import { ehPapel, impedimento, PAPEIS, type Papel } from "../papeis";
+import { exigir } from "../../../../exigir";
 
 type Props = PageProps<"/loja/[lojaId]/os/[numero]/imprimir/[papel]">;
 
@@ -22,8 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Imprimir({ params }: Props) {
   const { lojaId, numero, papel } = await params;
+  await exigir(lojaId, "atender");
   if (!ehPapel(papel) || !/^\d{1,9}$/.test(numero)) notFound();
-  const [os, loja, dono] = await Promise.all([lerOs(lojaId, Number(numero)), lerLoja(lojaId), souDono(lojaId)]);
+  const [os, loja, dono] = await Promise.all([lerOs(lojaId, Number(numero)), lerLoja(lojaId), posso(lojaId, "loja")]);
   if (!os) notFound();
 
   const motivo = impedimento(papel, os);

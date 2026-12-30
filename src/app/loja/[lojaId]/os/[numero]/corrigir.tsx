@@ -14,7 +14,7 @@ interface Dados {
   prazo: string;
 }
 
-export function Corrigir({ os, atual }: { os: { lojaId: string; osId: string }; atual: Dados }) {
+export function Corrigir({ os, atual, comCliente }: { os: { lojaId: string; osId: string }; atual: Dados; comCliente: boolean }) {
   // Só o que a pessoa mudou é enviado: o resto pode ter sido corrigido em outra tela.
   const [mudou, setMudou] = useState<Partial<Dados> | null>(null);
   const jaAbriu = useRef(false);
@@ -59,10 +59,14 @@ export function Corrigir({ os, atual }: { os: { lojaId: string; osId: string }; 
       <Campo rotulo="Relato do cliente">{(a) => <textarea {...a} rows={3} maxLength={2000} {...campo("relato")} />}</Campo>
       <Campo rotulo="Acessórios deixados">{(a) => <input {...a} maxLength={500} autoComplete="off" {...campo("acessorios")} />}</Campo>
       <Campo rotulo="Prazo combinado">{(a) => <input {...a} type="date" {...campo("prazo")} />}</Campo>
-      <Campo rotulo="Nome do cliente">{(a) => <input {...a} maxLength={120} {...campo("clienteNome")} />}</Campo>
-      <Campo rotulo="Telefone com DDD" erro={erroDe("telefone_invalido")}>{(a) => <input {...a} type="tel" maxLength={20} {...campo("clienteTelefone")} />}</Campo>
+      {comCliente && (
+        <>
+          <Campo rotulo="Nome do cliente">{(a) => <input {...a} maxLength={120} {...campo("clienteNome")} />}</Campo>
+          <Campo rotulo="Telefone com DDD" erro={erroDe("telefone_invalido")}>{(a) => <input {...a} type="tel" maxLength={20} {...campo("clienteTelefone")} />}</Campo>
+        </>
+      )}
       <p className="nota">
-        O valor anterior fica no histórico. Nome e telefone mudam também nas outras OS deste cliente que estão na loja.
+        O valor anterior fica no histórico.{comCliente && " Nome e telefone mudam também nas outras OS deste cliente que estão na loja."}
       </p>
       <p role="alert" className="erro">{aviso}</p>
       <div className="botoes">

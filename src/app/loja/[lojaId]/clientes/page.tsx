@@ -5,6 +5,7 @@ import { Espera } from "@/app/_ui/espera";
 import { listarClientes } from "@/modules/clientes";
 import { escreverTelefone } from "@/modules/telefone";
 import { CampoDeBusca } from "../campo-de-busca";
+import { exigir } from "../exigir";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -12,6 +13,7 @@ const MAXIMO_DE_PAGINAS = 20;
 
 export default async function Clientes({ params, searchParams }: PageProps<"/loja/[lojaId]/clientes">) {
   const { lojaId } = await params;
+  await exigir(lojaId, "atender");
   const pedido = await searchParams;
   const busca = typeof pedido.busca === "string" ? pedido.busca.slice(0, 100) : "";
   const paginas = Math.min(Math.max(Math.trunc(Number(pedido.paginas)) || 1, 1), MAXIMO_DE_PAGINAS);

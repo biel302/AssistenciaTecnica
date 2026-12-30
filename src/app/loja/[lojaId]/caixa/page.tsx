@@ -2,9 +2,10 @@ import { diaDoMomento, escreverMomento, hoje } from "@/app/_ui/datas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ajuda, Aviso } from "@/app/_ui/bloco";
-import { souDono } from "@/modules/acesso";
+import { posso } from "@/modules/acesso";
 import { lerCaixa, listarCaixasFechados } from "@/modules/caixa";
 import { escreverReais } from "@/modules/dinheiro";
+import { exigir } from "../exigir";
 import { AbrirCaixa } from "./abrir";
 import { escreverResultado } from "./diferenca";
 import { FecharCaixa } from "./fechar";
@@ -16,7 +17,8 @@ export const metadata: Metadata = { title: "Caixa" };
 
 export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId]/caixa">) {
   const { lojaId } = await params;
-  const [caixa, anteriores, dono] = await Promise.all([lerCaixa(lojaId, "aberto"), listarCaixasFechados(lojaId), souDono(lojaId)]);
+  await exigir(lojaId, "caixa");
+  const [caixa, anteriores, podeEstornar] = await Promise.all([lerCaixa(lojaId, "aberto"), listarCaixasFechados(lojaId), posso(lojaId, "estornar")]);
   const dinheiro = caixa?.formas.find((f) => f.forma === "dinheiro");
   return (
     <>
@@ -52,7 +54,7 @@ export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId
             <section className="metade bloco">
               <h2>Operações deste caixa</h2>
               {caixa.lancamentos.length === 0 && <p className="nota" style={{ marginTop: 8 }}>Nada lançado ainda.</p>}
-              <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={dono} />
+              <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={podeEstornar} />
             </section>
           </div>
         </>
@@ -61,7 +63,7 @@ export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId
         <p><strong>1. Abra</strong> no começo do dia, contando o troco da gaveta.</p>
         <p><strong>2. Receba dentro da OS.</strong> O valor entra aqui sozinho. Use “Lançar no caixa” só para o resto, como café ou compra de peça.</p>
         <p><strong>3. Feche</strong> no fim do dia: conte o dinheiro e compare com o sistema. A diferença fica registrada.</p>
-        <p>Nenhum lançamento é apagado. Errou? O dono estorna, e os dois ficam no histórico.</p>
+        <p>Nenhum lançamento é apagado. Errou? O dono ou o gerente estorna, e os dois ficam no histórico.</p>
       </Ajuda>
       {anteriores.length > 0 && (
         <section className="bloco">

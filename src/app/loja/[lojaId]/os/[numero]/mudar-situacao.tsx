@@ -33,7 +33,8 @@ export function MudarSituacao({
   podeRetirar: boolean;
   semTeste: { entrada: boolean; saida: boolean };
   total: Centavos;
-  falta: Centavos;
+  /** Null para quem não vê pagamentos. */
+  falta: Centavos | null;
   acessorios: string | null;
 }) {
   const [pedido, setPedido] = useState<{ de: SituacaoOs; passo: Passo } | null>(null);
@@ -59,7 +60,7 @@ export function MudarSituacao({
   const cobranca =
     total === 0
       ? "Nenhuma peça ou serviço foi lançado."
-      : falta > 0
+      : falta !== null && falta > 0
         ? `Falta receber ${escreverReais(falta)}.`
         : "Já está pago.";
   const passos: Passo[] = proximas
@@ -109,8 +110,8 @@ export function MudarSituacao({
       {!naLoja && situacao !== "entregue" && <p className="encerrada">O aparelho já saiu da loja. Esta OS não muda mais.</p>}
       {!naLoja && situacao === "entregue" && (
         <p className="encerrada">
-          {falta > 0 && <><strong className="demorando">Falta receber {escreverReais(falta)}.</strong> <a href="#pagamento">Ir para o pagamento</a><br /></>}
-          O aparelho já saiu da loja. Só o pagamento e a nota fiscal ainda podem ser registrados.
+          {falta !== null && falta > 0 && <><strong className="demorando">Falta receber {escreverReais(falta)}.</strong> <a href="#pagamento">Ir para o pagamento</a><br /></>}
+          {falta === null ? "O aparelho já saiu da loja. Esta OS não muda mais." : "O aparelho já saiu da loja. Só o pagamento e a nota fiscal ainda podem ser registrados."}
         </p>
       )}
       {pendente && (

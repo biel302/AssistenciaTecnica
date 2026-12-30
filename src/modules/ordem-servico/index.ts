@@ -259,10 +259,11 @@ export async function lerOs(lojaId: string, numero: number) {
       .throwOnError(),
     banco
       .from("os_saldos")
-      .select("total_centavos, recebido_centavos, falta_centavos")
+      .select("recebido_centavos, falta_centavos")
       .eq("loja_id", lojaId)
       .eq("os_id", os.id)
-      .single()
+      // Sem linha para quem não vê pagamentos.
+      .maybeSingle()
       .throwOnError(),
     banco.from("os_baixas_lista").select().eq("loja_id", lojaId).eq("os_id", os.id).order("em").throwOnError(),
   ]);
@@ -275,11 +276,14 @@ export async function lerOs(lojaId: string, numero: number) {
       descricao: i.descricao,
       valor: centavos(i.valor_centavos),
     })),
-    total: centavos(saldo.data.total_centavos ?? 0),
-    recebido: centavos(saldo.data.recebido_centavos ?? 0),
-    /** Negativo: recebeu mais do que o total de agora. */
-    falta: centavos(saldo.data.falta_centavos ?? 0),
-    baixas: baixas.data.map(lerBaixa),
+    total: centavos(itens.data.reduce((soma, i) => soma + i.valor_centavos, 0)),
+    /** Null para quem não vê pagamentos: não é o mesmo que nada recebido. */
+    pagamento: saldo.data && {
+      recebido: centavos(saldo.data.recebido_centavos ?? 0),
+      /** Negativo: recebeu mais do que o total de agora. */
+      falta: centavos(saldo.data.falta_centavos ?? 0),
+      baixas: baixas.data.map(lerBaixa),
+    },
     checklist: checklist.data
       .sort((a, b) => a.checklist_itens.ordem - b.checklist_itens.ordem)
       .map(({ momento, item, resultado }) => ({ momento, item, resultado })),

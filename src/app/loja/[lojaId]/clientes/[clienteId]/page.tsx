@@ -12,11 +12,13 @@ import { listarOsDoCliente } from "@/modules/ordem-servico";
 import { escreverTelefone } from "@/modules/telefone";
 import { Situacao, textoDaGarantia } from "../../os/situacao";
 import { CorrigirCliente } from "./corrigir-cliente";
+import { exigir } from "../../exigir";
 
 export const metadata: Metadata = { title: "Cliente" };
 
 export default async function FichaDoCliente({ params }: PageProps<"/loja/[lojaId]/clientes/[clienteId]">) {
   const { lojaId, clienteId } = await params;
+  await exigir(lojaId, "atender");
   if (!/^[\da-f-]{36}$/.test(clienteId)) notFound();
   const [cliente, ordens] = await Promise.all([lerCliente(lojaId, clienteId), listarOsDoCliente(lojaId, clienteId)]);
   if (!cliente) notFound();

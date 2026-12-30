@@ -20,6 +20,7 @@ export function listarPendencias({
   caixa,
   faltamNaLoja,
   comecando,
+  soConserto,
 }: {
   contagem: Record<Filtro, number>;
   aReceber: Centavos;
@@ -27,6 +28,8 @@ export function listarPendencias({
   faltamNaLoja: string[];
   /** Os primeiros passos já pedem o caixa e os dados da loja. */
   comecando: boolean;
+  /** Para o técnico: sem o que é do balcão e do caixa. */
+  soConserto: boolean;
 }): Pendencia[] {
   const lista: Pendencia[] = [];
   const daOs = (filtro: Filtro, um: string, varios: string, resto: Omit<Pendencia, "titulo" | "destino">) => {
@@ -34,9 +37,9 @@ export function listarPendencias({
     if (n > 0) lista.push({ titulo: n === 1 ? `1 ${um}` : `${n} ${varios}`, destino: `/os?filtro=${filtro}`, ...resto });
   };
   daOs("prazo-vencido", "OS com o prazo vencido", "OS com o prazo vencido", {
-    oQueFazer: "Avise o cliente e combine outro dia.", icone: "calendario", tom: "alerta",
+    oQueFazer: soConserto ? "Comece por estes." : "Avise o cliente e combine outro dia.", icone: "calendario", tom: "alerta",
   });
-  if (caixa?.aberto && diaDoMomento(caixa.abertoEm) !== hoje()) {
+  if (!soConserto && caixa?.aberto && diaDoMomento(caixa.abertoEm) !== hoje()) {
     lista.push({
       titulo: `O caixa de ${escreverDia(diaDoMomento(caixa.abertoEm)).slice(0, 5)} ainda está aberto`,
       oQueFazer: "Feche e abra um novo, para não misturar os dias.", icone: "caixa", tom: "alerta", destino: "/caixa",
@@ -45,6 +48,7 @@ export function listarPendencias({
   daOs("demorando", `aparelho há mais de ${DIAS_PARA_DEMORAR} dias na loja`, `aparelhos há mais de ${DIAS_PARA_DEMORAR} dias na loja`, {
     oQueFazer: "Veja o que está segurando cada um.", icone: "relogio", tom: "atencao",
   });
+  if (soConserto) return lista;
   daOs("prontas", "aparelho pronto para entregar", "aparelhos prontos para entregar", {
     oQueFazer: "Avise os clientes: quem tem telefone cadastrado recebe pelo WhatsApp, de dentro da OS.", icone: "certo", tom: "bom",
   });

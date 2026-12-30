@@ -1,4 +1,4 @@
-import type { Papel } from "@/modules/acesso";
+import type { Papel } from "@/modules/acesso/papeis";
 import { bancoDaSessao } from "@/platform/banco";
 
 export interface Membro {
@@ -9,6 +9,8 @@ export interface Membro {
 
 export interface LinkDaEquipe {
   id: string;
+  /** Com que papel a pessoa entra; null no link de senha. */
+  papel: Papel | null;
   /** De quem é a senha; null no convite para entrar na equipe. */
   para: string | null;
   por: string;
@@ -17,7 +19,7 @@ export interface LinkDaEquipe {
   usadoEm: string | null;
 }
 
-/** Só para o dono. */
+/** Para o dono e o gerente, que só vê os convites que pode cancelar. */
 export async function lerEquipe(lojaId: string): Promise<{ membros: Membro[]; links: LinkDaEquipe[] }> {
   const banco = await bancoDaSessao();
   const [membros, links] = await Promise.all([
@@ -36,6 +38,7 @@ export async function lerEquipe(lojaId: string): Promise<{ membros: Membro[]; li
     // O gerador de tipos não sabe quais colunas de função podem vir vazias.
     links: links.data.map((l: LinhaDoLink) => ({
       id: l.id,
+      papel: l.papel,
       para: l.para_nome,
       por: l.por_nome,
       expiraEm: l.expira_em,
@@ -45,6 +48,7 @@ export async function lerEquipe(lojaId: string): Promise<{ membros: Membro[]; li
 }
 interface LinhaDoLink {
   id: string;
+  papel: Papel | null;
   para_nome: string | null;
   por_nome: string;
   expira_em: string;
@@ -52,13 +56,13 @@ interface LinhaDoLink {
 }
 
 /** Devolve o token, que só existe agora: o banco guarda um resumo dele. */
-export async function criarConvite(lojaId: string): Promise<string> {
+export async function criarConvite(lojaId: string, papel: Papel): Promise<string> {
   const banco = await bancoDaSessao();
-  const { data } = await banco.rpc("criar_convite", { p_loja_id: lojaId }).throwOnError();
+  const { data } = await banco.rpc("criar_convite", { p_loja_id: lojaId, p_papel: papel }).throwOnError();
   return data;
 }
 
-/** O dono gera para funcionário; a administração, também para o dono. Vale por 24 horas. */
+/** O dono gera para quem não é dono; a administração, também para o dono. Vale por 24 horas. */
 export async function gerarLinkDeSenha(lojaId: string, usuarioId: string): Promise<string> {
   const banco = await bancoDaSessao();
   const { data } = await banco

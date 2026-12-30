@@ -31,8 +31,8 @@ npm run build && npm run test:telas
 ```
 
 `banco:exemplo` apaga os dados locais antes de criar os novos e escreve o
-`.env.local`. Entre com `ana@exemplo.test` (dona), `beto@exemplo.test`
-(funcionário) ou `operador@exemplo.test` (administração), senha `senha-de-teste`.
+`.env.local`. Entre com `ana@exemplo.test` (dona), `gil@exemplo.test`
+(gerente), `beto@exemplo.test` (atendente), `teo@exemplo.test` (técnico) ou `operador@exemplo.test` (administração), senha `senha-de-teste`.
 
 ## Quem entra e como
 
@@ -40,9 +40,18 @@ npm run build && npm run test:telas
   mão no editor SQL do Supabase: `insert into privado.administradores values ('<id do usuário>')`.
   Abre `/administracao`, convida lojas novas e gera link de senha para um dono. Não vê
   clientes, OS nem caixa das lojas dos outros.
-- **Dono**: nasce do convite de loja nova. Convida a equipe em Ajustes, estorna, dá baixa
-  em dívida e muda os dados da loja.
-- **Funcionário**: nasce do convite da equipe. Faz todo o resto.
+
+Dentro da loja, os papéis são uma escada: cada um pode tudo o que o de baixo pode.
+
+- **Dono**: nasce do convite de loja nova. Muda os dados da loja, escolhe o papel de cada
+  pessoa, convida gerentes e gera link de senha nova para a equipe.
+- **Gerente**: estorna, dá baixa em dívida, convida e remove atendentes e técnicos.
+- **Atendente**: abre e entrega OS, cadastra clientes, recebe e cuida do caixa.
+- **Técnico**: atualiza situação, checklist, fotos, peças e serviços. Não vê o dinheiro da
+  loja. Do cliente, só o nome e o telefone que estão na OS.
+
+O banco impede (`privado.exigir_papel`) e `src/modules/acesso/papeis.ts` decide o que a tela
+mostra; `tests/banco/papeis.test.ts` confere, papel por papel, que os dois concordam.
 
 Não há e-mail automático: os links são enviados por quem convida. A senha de um administrador
 se recupera no painel do Supabase.

@@ -1,10 +1,9 @@
 import { cache } from "react";
 import { bancoDaSessao } from "@/platform/banco";
-import type { Database } from "@/platform/banco.types";
 import { chamarFuncaoDeAcesso } from "@/platform/funcao-de-acesso";
+import { type Papel, papelPode, type Permissao } from "./papeis";
 import type { RecusaDaSenha } from "./recusas";
 
-export type Papel = Database["public"]["Enums"]["papel"];
 
 async function quemSou(): Promise<{ id: string; email: string } | null> {
   const banco = await bancoDaSessao();
@@ -47,9 +46,15 @@ export const minhasLojas = cache(async () => {
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 });
 
+/** Null para quem não é da loja. */
+export async function meuPapel(lojaId: string): Promise<Papel | null> {
+  return (await minhasLojas()).find((l) => l.id === lojaId)?.papel ?? null;
+}
+
 /** Decide o que a tela mostra. Quem impede de verdade é o banco. */
-export async function souDono(lojaId: string): Promise<boolean> {
-  return (await minhasLojas()).some((l) => l.id === lojaId && l.papel === "dono");
+export async function posso(lojaId: string, permissao: Permissao): Promise<boolean> {
+  const papel = await meuPapel(lojaId);
+  return papel !== null && papelPode(papel, permissao);
 }
 
 export const souAdministrador = cache(async (): Promise<boolean> => {

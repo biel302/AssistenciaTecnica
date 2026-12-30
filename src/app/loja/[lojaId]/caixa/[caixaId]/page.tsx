@@ -4,19 +4,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
-import { souDono } from "@/modules/acesso";
+import { posso } from "@/modules/acesso";
 import { lerCaixa, temCaixaAberto } from "@/modules/caixa";
 import { centavos, escreverReais } from "@/modules/dinheiro";
 import { escreverDiferenca, escreverResultado } from "../diferenca";
 import { Movimento } from "../movimento";
 import { NOMES_DAS_FORMAS } from "../nomes";
+import { exigir } from "../../exigir";
 
 export const metadata: Metadata = { title: "Fechamento de caixa" };
 
 export default async function CaixaFechado({ params }: PageProps<"/loja/[lojaId]/caixa/[caixaId]">) {
   const { lojaId, caixaId } = await params;
+  await exigir(lojaId, "caixa");
   if (!/^[\da-f-]{36}$/.test(caixaId)) notFound();
-  const [caixa, aberto, dono] = await Promise.all([lerCaixa(lojaId, { id: caixaId }), temCaixaAberto(lojaId), souDono(lojaId)]);
+  const [caixa, aberto, estorna] = await Promise.all([lerCaixa(lojaId, { id: caixaId }), temCaixaAberto(lojaId), posso(lojaId, "estornar")]);
   if (!caixa) notFound();
   return (
     <>
@@ -55,8 +57,8 @@ export default async function CaixaFechado({ params }: PageProps<"/loja/[lojaId]
       </section>
       <section className="bloco">
         <h2>Operações</h2>
-        {dono && !aberto && <p className="nota">Para estornar algo daqui, abra o caixa: o estorno entra no caixa do dia.</p>}
-        <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={aberto && dono} />
+        {estorna && !aberto && <p className="nota">Para estornar algo daqui, abra o caixa: o estorno entra no caixa do dia.</p>}
+        <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={aberto && estorna} />
       </section>
     </>
   );

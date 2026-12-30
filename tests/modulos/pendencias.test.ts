@@ -10,7 +10,7 @@ const titulos = (dados: Partial<Parameters<typeof listarPendencias>[0]>) => {
   vi.useFakeTimers({ now: AGORA });
   try {
     return listarPendencias({
-      contagem: contar({}), aReceber: centavos(0), caixa: { abertoEm: AGORA.toISOString(), aberto: true }, faltamNaLoja: [], comecando: false, ...dados,
+      contagem: contar({}), aReceber: centavos(0), caixa: { abertoEm: AGORA.toISOString(), aberto: true }, faltamNaLoja: [], comecando: false, soConserto: false, ...dados,
     }).map((p) => p.titulo);
   } finally {
     vi.useRealTimers();
@@ -49,6 +49,11 @@ test("o caixa aberto perto da meia-noite é de ontem na loja, e não de hoje em 
 test("começando, só o que os primeiros passos não pedem", () => {
   expect(titulos({ comecando: true, caixa: null, faltamNaLoja: ["telefone"] })).toEqual([]);
   expect(titulos({ comecando: true, caixa: { abertoEm: "2027-03-09T18:00:00-03:00", aberto: true } })).toEqual(["O caixa de 09/03 ainda está aberto"]);
+});
+
+test("ao técnico, só o que depende do conserto", () => {
+  const contagem = contar({ "prazo-vencido": 1, demorando: 1, prontas: 1, "para-devolver": 1, "aguardando-aprovacao": 1 });
+  expect(titulos({ soConserto: true, contagem, caixa: null })).toEqual(["1 OS com o prazo vencido", "1 aparelho há mais de 7 dias na loja"]);
 });
 
 test("caixa fechado, ou nunca aberto, avisa", () => {
