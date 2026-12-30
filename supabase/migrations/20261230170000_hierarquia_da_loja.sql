@@ -90,7 +90,8 @@ alter policy "corrigir cliente da loja" on public.clientes
 alter policy "ver clientes da loja" on public.clientes
   using (loja_id in (select privado.minhas_lojas_desde('atendente')));
 alter policy "ver correções da loja" on public.os_correcoes
-  using (loja_id in (select privado.minhas_lojas()) and (campo not in ('cliente_email', 'cliente_cpf_cnpj')
+  using (loja_id in (select privado.minhas_lojas()) and (campo in
+      ('modelo', 'relato', 'numero_serie', 'acessorios', 'prazo', 'senha', 'cliente_nome', 'cliente_telefone')
     or loja_id in (select privado.minhas_lojas_desde('atendente'))));
 -- Ignora as políticas de clientes de propósito: por isso filtra a loja aqui e só tem estas colunas.
 create view privado.contatos as

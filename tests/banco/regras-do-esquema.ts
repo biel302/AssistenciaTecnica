@@ -75,6 +75,13 @@ const REGRAS = [
             and not coalesce(reloptions && array['security_invoker=true','security_invoker=on'], false)))`,
   },
   {
+    motivo: "view interna que ignora RLS e o usuário lê: uma view de public por cima dela vaza outras lojas. Crie com (security_invoker = true).",
+    // contatos filtra a loja no próprio corpo.
+    sql: `select relname as alvo from pg_class where relnamespace = 'privado'::regnamespace and relkind in ('v', 'm')
+          and relname <> 'contatos' and has_table_privilege('authenticated', oid, 'select')
+          and not coalesce(reloptions && array['security_invoker=true','security_invoker=on'], false)`,
+  },
+  {
     // Quem o usuário não consegue chamar (só a chave de serviço) fica de fora.
     motivo: "função security definer que não chama privado.exigir_loja, exigir_papel, exigir_dono ou exigir_administrador: ela ignora RLS e atende qualquer loja.",
     sql: `select proname as alvo from pg_proc where pronamespace = 'public'::regnamespace

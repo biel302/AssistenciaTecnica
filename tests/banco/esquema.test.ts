@@ -29,6 +29,7 @@ test.each([
   ["sem login", "grant select on public.prova to anon"],
   ["sem login", "create function public.x() returns int language sql as 'select 1'; grant execute on function public.x() to anon"],
   ["apagar linhas", "grant delete on public.prova to authenticated"],
+  ["view interna que ignora RLS", "create view privado.x as select * from public.prova; grant select on privado.x to authenticated"],
   ["view que ignora RLS", "create view public.x as select * from public.prova"],
   ["não chama privado.exigir_loja", "create function public.x() returns int language sql security definer set search_path = '' as 'select 1'; grant execute on function public.x() to authenticated"],
   ["aberta a toda a equipe", "create function public.x(p uuid) returns void language plpgsql security definer set search_path = '' as 'begin perform privado.exigir_loja(p); end'; grant execute on function public.x(uuid) to authenticated"],
