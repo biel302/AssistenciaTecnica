@@ -219,8 +219,8 @@ function Formulario({ lojaId, modelos, cliente: escolhido, lerGuardado, guardado
           <button type="button" className="botao pequeno liso" onClick={() => { setRecuperado(false); }}>Continuar</button>
         </div>
       )}
-      <div className="colunas">
-        <div className="metade pilha">
+      <div className="colunas em-blocos">
+        <div className="metade pilha bloco">
           <EscolherCliente
             lojaId={lojaId}
             cliente={cliente}

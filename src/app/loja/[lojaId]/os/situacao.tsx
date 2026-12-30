@@ -1,7 +1,7 @@
 import { escreverDia } from "@/app/_ui/datas";
 import { Icone } from "@/app/_ui/icone";
 import type { ResumoDaOs } from "@/modules/ordem-servico";
-import type { SituacaoOs } from "@/modules/ordem-servico/regras";
+import { type SituacaoOs, SITUACOES_COM_PRAZO } from "@/modules/ordem-servico/regras";
 import { emDias, SITUACOES } from "./nomes";
 
 export function Situacao({ situacao }: { situacao: SituacaoOs }) {
@@ -19,7 +19,7 @@ export function textoDoPrazo({
   prazo,
   situacao,
 }: Pick<ResumoDaOs, "prazo" | "situacao">): { texto: string; atrasado: boolean } | null {
-  if (!prazo || !["aberta", "aguardando_aprovacao", "em_reparo"].includes(situacao)) return null;
+  if (!prazo || !SITUACOES_COM_PRAZO.includes(situacao)) return null;
   const { dia, diasRestantes } = prazo;
   if (diasRestantes < 0) return { texto: `Prazo venceu há ${emDias(-diasRestantes)}`, atrasado: true };
   return { texto: diasRestantes === 0 ? "Prazo: hoje" : `Prazo: ${escreverDia(dia).slice(0, 5)}`, atrasado: false };

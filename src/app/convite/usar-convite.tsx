@@ -52,7 +52,7 @@ export function UsarConvite({ conectado }: { conectado: string | null }) {
             });
             if (usado.ok) {
               setEntrando(true);
-              router.replace(`/loja/${usado.valor}/os`);
+              router.replace(`/loja/${usado.valor}`);
             }
             return usado;
           });

@@ -1,6 +1,7 @@
 "use client";
 import { escreverMomentoCurto } from "@/app/_ui/datas";
 import { useRef, useState } from "react";
+import { Ajuda, Bloco } from "@/app/_ui/bloco";
 import { LinkGerado, type LinkNovo } from "@/app/_ui/link-gerado";
 import { useGravacao } from "@/app/_ui/use-gravacao";
 import type { Papel } from "@/modules/acesso";
@@ -22,6 +23,7 @@ export function Equipe({
   const [confirmando, setConfirmando] = useState<"papel" | "remover" | null>(null);
   const [gerado, setGerado] = useState<LinkNovo | null>(null);
   const { gravando, aviso, setAviso, gravar } = useGravacao();
+  const area = useRef<HTMLElement>(null);
   const lista = useRef<HTMLUListElement>(null);
   function fechar() {
     setAviso("");
@@ -32,18 +34,13 @@ export function Equipe({
   const emAberto = links.filter((l) => l.usadoEm === null);
   const trocadas = links.filter((l) => l.usadoEm !== null);
   return (
-    <section tabIndex={-1} aria-label="Equipe">
-      <h2>Equipe</h2>
-      <p className="nota" style={{ marginTop: 4 }}>
-        Funcionário abre OS, recebe e fecha o caixa. Só o dono estorna, dá baixa em dívida, muda os dados da loja e cuida da equipe.
-      </p>
+    <Bloco ref={area} titulo="Equipe" icone="equipe" nota="Quem pode entrar no sistema desta loja.">
       <ul className="movimento" ref={lista} tabIndex={-1} aria-label="Pessoas da equipe">
         {membros.map((m) => (
           <li key={m.usuarioId}>
             <div className="linha">
               <div>
-                <strong>{m.nome}</strong>
-                <div className="nota">{m.papel === "dono" ? "Dono" : "Funcionário"}</div>
+                <strong>{m.nome}</strong> <span className={`etiqueta ${m.papel}`}>{m.papel === "dono" ? "Dono" : "Funcionário"}</span>
               </div>
               <button
                 className="botao pequeno liso"
@@ -150,12 +147,22 @@ export function Equipe({
           Convidar para a equipe
         </button>
       )}
-      {trocadas.map((l) => (
-        <p key={l.id} className="nota" style={{ marginTop: 8 }}>
-          A senha de {l.para} foi trocada em {l.usadoEm && escreverMomentoCurto(l.usadoEm)} por um link criado por {l.por}.
-        </p>
-      ))}
-    </section>
+      {trocadas.length > 0 && (
+        <Ajuda titulo={`Senhas trocadas por link (${trocadas.length})`}>
+          {trocadas.map((l) => (
+            <p key={l.id}>
+              A senha de {l.para} foi trocada em {l.usadoEm && escreverMomentoCurto(l.usadoEm)} por um link criado por {l.por}.
+            </p>
+          ))}
+        </Ajuda>
+      )}
+      <Ajuda titulo="O que cada um pode fazer">
+        <p><strong>Funcionário:</strong> abre e atualiza OS, cadastra clientes, recebe, lança no caixa e fecha o caixa.</p>
+        <p><strong>Dono:</strong> tudo isso e mais: estorna, dá baixa em dívida, muda os dados da loja e cuida da equipe.</p>
+        <p>Quem entra por convite começa como funcionário. Para mudar, toque em “Opções” ao lado do nome.</p>
+        <p>Quem sai da equipe perde o acesso na hora, e o nome continua no histórico do que fez.</p>
+      </Ajuda>
+    </Bloco>
   );
 }
 

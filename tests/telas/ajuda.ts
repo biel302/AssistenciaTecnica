@@ -1,11 +1,19 @@
 import { type BrowserContext, expect, type Page } from "@playwright/test";
 
-export async function entrar(page: Page, senha = "senha-de-teste") {
+export async function preencherEntrada(page: Page, senha = "senha-de-teste") {
   await page.goto("/");
   await expect(page).toHaveURL(/\/entrar$/);
   await page.getByLabel("E-mail").fill("ana@exemplo.test");
   await page.getByLabel("Senha").fill(senha);
   await page.getByRole("button", { name: "Entrar" }).click();
+}
+
+/** Entra e vai para a lista de OS, onde a maioria dos testes começa. */
+export async function entrar(page: Page) {
+  await preencherEntrada(page);
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await page.getByRole("link", { name: "Ordens de serviço" }).click();
+  await expect(page).toHaveURL(/\/os$/);
 }
 
 /** Deixa os cookies como ficam quando o acesso venceu e a renovação foi recusada. */

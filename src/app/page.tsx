@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Escolher loja" };
 export default async function Inicio() {
   const [lojas, administrador] = await Promise.all([minhasLojas(), souAdministrador()]);
   const [unica] = lojas;
-  if (lojas.length === 1 && unica) redirect(`/loja/${unica.id}/os`);
+  if (lojas.length === 1 && unica) redirect(`/loja/${unica.id}`);
   if (lojas.length === 0 && administrador) redirect("/administracao");
   return (
     <main className="entrada">
@@ -27,7 +27,7 @@ export default async function Inicio() {
           <ul className="pilha">
             {lojas.map((loja) => (
               <li key={loja.id}>
-                <Link href={`/loja/${loja.id}/os`}>{loja.nome}</Link>
+                <Link className="botao" href={`/loja/${loja.id}`}>{loja.nome}</Link>
               </li>
             ))}
           </ul>

@@ -41,10 +41,15 @@ test("convite: a pessoa cria a conta, trabalha como funcionário, troca a senha 
   await expect(caio.getByRole("alert").filter({ hasText: "já tem uma conta" })).toBeVisible();
   await caio.getByLabel("E-mail").fill(email);
   await caio.getByRole("button", { name: "Entrar na equipe" }).click();
-  await expect(caio.getByRole("heading", { name: "Ordens de serviço" })).toBeVisible();
+  await expect(caio.getByRole("heading", { name: "Início" })).toBeVisible();
+
+  // Dados da loja são assunto do dono: a loja de exemplo está completa só depois do teste de impressão.
+  await expect(caio.getByRole("region", { name: "Precisa de atenção" })).toBeVisible();
+  await expect(caio.getByText("Faltam dados da loja")).toHaveCount(0);
+  await expect(caio.getByRole("region", { name: "Primeiros passos" })).toHaveCount(0);
 
   // Funcionário: sem estorno, sem equipe, sem dados da loja.
-  await caio.getByRole("link", { name: "Caixa" }).click();
+  await caio.getByRole("link", { name: "Caixa", exact: true }).click();
   await expect(caio.getByRole("heading", { name: "Operações deste caixa" })).toBeVisible();
   await expect(caio.getByRole("button", { name: /^Estornar/ })).toHaveCount(0);
   await caio.getByRole("link", { name: "Ajustes" }).click();
@@ -60,7 +65,7 @@ test("convite: a pessoa cria a conta, trabalha como funcionário, troca a senha 
   const outro = await emOutroAparelho(browser, link);
   await outro.getByLabel("Senha nova").fill("outra-senha-boa");
   await outro.getByRole("button", { name: "Salvar e entrar" }).click();
-  await expect(outro.getByRole("heading", { name: "Ordens de serviço" })).toBeVisible();
+  await expect(outro.getByRole("heading", { name: "Início" })).toBeVisible();
   const usado = await emOutroAparelho(browser, link);
   await expect(usado.getByRole("alert").filter({ hasText: "já foi usado" })).toBeVisible();
 
@@ -97,7 +102,9 @@ test("a administração convida uma loja nova, e o dono dela troca a própria se
   await davi.getByLabel("Nome da loja").fill(`Loja de ${project.name}`);
   await criarContaPeloConvite(davi, "Davi", email);
   await davi.getByRole("button", { name: "Criar a loja" }).click();
-  await expect(davi.getByText("Nenhuma OS ainda")).toBeVisible();
+  // Loja vazia: o começo é guiado, sem alarme de pendência.
+  await expect(davi.getByRole("region", { name: "Primeiros passos" }).getByRole("link", { name: /^Fazer/ })).toHaveCount(3);
+  await expect(davi.getByRole("region", { name: "Precisa de atenção" })).toHaveCount(0);
 
   await davi.getByRole("link", { name: "Ajustes" }).click();
   await davi.getByRole("button", { name: "Trocar minha senha" }).click();

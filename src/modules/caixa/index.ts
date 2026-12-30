@@ -119,10 +119,22 @@ export async function listarCaixasFechados(lojaId: string): Promise<CaixaResumid
   return data.map(resumirCaixa);
 }
 
-export async function temCaixaAberto(lojaId: string): Promise<boolean> {
+/** O aberto, se houver: enquanto um está aberto, o banco não deixa abrir outro. Null se a loja nunca abriu. */
+export async function lerUltimoCaixa(lojaId: string): Promise<{ abertoEm: string; aberto: boolean } | null> {
   const banco = await bancoDaSessao();
-  const { data } = await banco.from("caixas").select("id").eq("loja_id", lojaId).is("fechado_em", null).throwOnError();
-  return data.length > 0;
+  const { data } = await banco
+    .from("caixas")
+    .select("aberto_em, fechado_em")
+    .eq("loja_id", lojaId)
+    .order("aberto_em", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+    .throwOnError();
+  return data && { abertoEm: data.aberto_em, aberto: data.fechado_em === null };
+}
+
+export async function temCaixaAberto(lojaId: string): Promise<boolean> {
+  return (await lerUltimoCaixa(lojaId))?.aberto === true;
 }
 
 /** O que entrou e o que foi estornado por causa de uma OS. Quanto falta está em `lerOs`. */

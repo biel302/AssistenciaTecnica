@@ -28,6 +28,7 @@ test("nenhuma tela quebra, de 320 a 1360 px, com uma ou duas lojas", async ({ pa
   }
   await entrar(page);
   await expect(page.getByRole("table")).toBeVisible();
+  await page.getByText("O que significa cada situação").click();
   await conferir();
   const lista = page.url();
   const os = await page.getByRole("link", { name: /^Abrir OS/ }).first().getAttribute("href");
@@ -52,6 +53,9 @@ test("nenhuma tela quebra, de 320 a 1360 px, com uma ou duas lojas", async ({ pa
   await page.goto(lista.replace(/\/os$/, "/ajustes"));
   await page.getByRole("button", { name: "Convidar para a equipe" }).click();
   await page.getByRole("button", { name: "Opções de Beto" }).click();
+  await conferir();
+  await page.goto(lista.replace(/\/os$/, ""));
+  await expect(page.getByRole("region", { name: "Precisa de atenção" })).toBeVisible();
   await conferir();
   const { rows } = await banco.query<{ id: string }>("insert into public.lojas (nome) values ('Loja do Shopping') returning id");
   try {

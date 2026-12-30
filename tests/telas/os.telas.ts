@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { entrar, vencerSessao } from "./ajuda";
+import { entrar, preencherEntrada, vencerSessao } from "./ajuda";
 
 async function abrirOs(page: Page, modelo: string) {
   await page.getByRole("link", { name: "Nova OS" }).click();
@@ -11,7 +11,7 @@ async function abrirOs(page: Page, modelo: string) {
 }
 
 test("senha errada avisa e mantém o e-mail", async ({ page }) => {
-  await entrar(page, "errada");
+  await preencherEntrada(page, "errada");
   await expect(page.getByText("E-mail ou senha não conferem.")).toBeVisible();
   await expect(page.getByLabel("E-mail")).toHaveValue("ana@exemplo.test");
 });

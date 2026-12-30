@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { minhasLojas } from "@/modules/acesso";
+import { minhasLojas, souAdministrador } from "@/modules/acesso";
 import { Icone } from "@/app/_ui/icone";
 import { EnvioDeFotos } from "./fotos/envio";
 import { ItemDoTrilho } from "./item-do-trilho";
@@ -8,7 +8,7 @@ import { Sair } from "./sair";
 
 export default async function LayoutDaLoja({ children, params }: LayoutProps<"/loja/[lojaId]">) {
   const { lojaId } = await params;
-  const lojas = await minhasLojas();
+  const [lojas, administrador] = await Promise.all([minhasLojas(), souAdministrador()]);
   const loja = lojas.find((l) => l.id === lojaId);
   if (!loja) notFound();
   return (
@@ -16,10 +16,17 @@ export default async function LayoutDaLoja({ children, params }: LayoutProps<"/l
       <a className="pular-menu" href="#conteudo">Pular para o conteúdo</a>
       <nav className="trilho" aria-label="Principal">
         <div className="loja" title={loja.nome}>{loja.nome}</div>
+        <ItemDoTrilho href={`/loja/${lojaId}`} icone="inicio" nome="Início" exato />
         <ItemDoTrilho href={`/loja/${lojaId}/os`} icone="os" nome="Ordens de serviço" curto="OS" />
         <ItemDoTrilho href={`/loja/${lojaId}/caixa`} icone="caixa" nome="Caixa" />
         <ItemDoTrilho href={`/loja/${lojaId}/clientes`} icone="clientes" nome="Clientes" />
         <ItemDoTrilho href={`/loja/${lojaId}/ajustes`} icone="ajustes" nome="Ajustes" />
+        {administrador && (
+          <Link href="/administracao" className="so-largo">
+            <Icone nome="loja" tamanho={20} />
+            <span>Administração</span>
+          </Link>
+        )}
         {lojas.length > 1 && (
           <Link href="/" className="secundario">
             <Icone nome="troca" tamanho={20} />

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Ajuda, Aviso } from "@/app/_ui/bloco";
 import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
 import { escreverReais } from "@/modules/dinheiro";
 import { escreverTelefone } from "@/modules/telefone";
 import { contarOs, listarOs } from "@/modules/ordem-servico";
-import { DIAS_PARA_DEMORAR, ehFiltro, FILTROS } from "@/modules/ordem-servico/regras";
+import { DIAS_PARA_DEMORAR, ehFiltro, FILTROS, type SituacaoOs } from "@/modules/ordem-servico/regras";
 import { CampoDeBusca } from "../campo-de-busca";
 import { Filtros } from "./filtros";
-import { emDias, tempoNaLoja } from "./nomes";
+import { emDias, SITUACOES, tempoNaLoja } from "./nomes";
 import { LembrarLista } from "./voltar-para-lista";
 import { Situacao, textoDaGarantia, textoDoPrazo } from "./situacao";
 
@@ -48,9 +49,15 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
         {total === 1 ? "1 OS encontrada" : `${total} OS encontradas`}
       </p>
       {filtro === "a-receber" && contagem["a-receber"] > 0 && (
-        <p style={{ marginTop: 16 }}>
+        <Aviso tom="atencao">
           <strong>{escreverReais(aReceber)}</strong> a receber de aparelhos já entregues. Os mais antigos primeiro.
-        </p>
+        </Aviso>
+      )}
+      {filtro === "prazo-vencido" && total > 0 && (
+        <Aviso tom="alerta"><strong>O dia prometido já passou.</strong> Avise o cliente e, dentro da OS, corrija o prazo. O mais atrasado vem primeiro.</Aviso>
+      )}
+      {filtro === "demorando" && total > 0 && (
+        <Aviso tom="atencao"><strong>Há mais de {DIAS_PARA_DEMORAR} dias na loja.</strong> A garantia só começa na entrega. O que chegou antes vem primeiro.</Aviso>
       )}
       {ordens.length === 0 ? (
         <div className="vazio">
@@ -73,7 +80,7 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
           )}
         </div>
       ) : (
-        <table className="tabela lista" role="table">
+        <table className="tabela lista bloco" role="table">
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader" style={{ width: 92 }}>OS</th>
@@ -81,7 +88,7 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
               <th role="columnheader">Aparelho</th>
               <th role="columnheader" style={{ width: 224 }}>Situação</th>
               <th role="columnheader" style={{ width: 124 }}>Na loja</th>
-              <th role="columnheader" style={{ width: 172 }}>Garantia</th>
+              <th role="columnheader" style={{ width: 168 }}>Garantia</th>
             </tr>
           </thead>
           <tbody role="rowgroup">
@@ -129,6 +136,13 @@ export default async function Lista({ params, searchParams }: PageProps<"/loja/[
           </tbody>
         </table>
       )}
+      <Ajuda titulo="O que significa cada situação">
+        <dl className="legenda">
+          {(Object.keys(SITUACOES) as SituacaoOs[]).map((s) => (
+            <div key={s}><dt><Situacao situacao={s} /></dt><dd>{SITUACOES[s].significado}</dd></div>
+          ))}
+        </dl>
+      </Ajuda>
       {ordens.length < total && (
         <div className="mais">
           {paginas < MAXIMO_DE_PAGINAS && (

@@ -16,6 +16,15 @@ const DESENHOS = {
   traco: "M6 12h12",
   exclamacao: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6M12 16.5v.5",
   xis: "M6 6l12 12M18 6L6 18",
+  inicio: "M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6",
+  seguir: "M9 5l7 7-7 7",
+  alerta: "M12 4L2.5 20h19zM12 10v5M12 17.4v.1",
+  dica: "M9 18h6M10 21h4M8.5 15c-1.6-1.2-2.5-2.8-2.5-5a6 6 0 0 1 12 0c0 2.2-.9 3.8-2.5 5z",
+  calendario: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  dinheiro: "M3 6h18v12H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 9.5v.1M18 14.5v.1",
+  equipe: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 19c0-3 2.8-4.8 6.5-4.8s6.5 1.8 6.5 4.8M16 4.6a3.5 3.5 0 0 1 0 6M18 14.8c2.2.7 3.5 2.200 3.500 4.200",
+  loja: "M4 10v10h16V10M3 9l2-5h14l2 5M3 9c0 3 4.500 3 4.500 0 0 3 4.500 3 4.500 0 0 3 4.500 3 4.500 0 0 3 4.500 3 4.500 0M10 20v-5h4v5",
+  cadeado: "M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3",
 } as const;
 
 export type NomeDeIcone = keyof typeof DESENHOS;

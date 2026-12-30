@@ -3,9 +3,11 @@ import { type Centavos, centavos } from "@/modules/dinheiro";
 import { bancoDaSessao } from "@/platform/banco";
 import type { Database } from "@/platform/banco.types";
 import {
+  DIAS_PARA_DEMORAR,
   type Filtro,
   FILTROS,
   type Momento,
+  type Recorte,
   type ResultadoTeste,
   type SituacaoOs,
   type TipoAparelho,
@@ -105,12 +107,24 @@ export type OsNaLista = ResumoDaOs & {
   falta: Centavos | null;
 };
 
+type Banco = Awaited<ReturnType<typeof bancoDaSessao>>;
+
+/** A lista e a contagem de um filtro partem da mesma consulta. */
+function consultarFiltro(banco: Banco, lojaId: string, filtro: Filtro, soContar = false) {
+  const { naLoja, situacoes, atraso }: Recorte = FILTROS[filtro];
+  let consulta = banco.from("os_lista").select(SELECAO, { count: "exact", head: soContar }).eq("loja_id", lojaId).throwOnError();
+  if (naLoja) consulta = consulta.is("retirado_em", null);
+  if (situacoes) consulta = consulta.in("situacao", situacoes);
+  if (atraso === "prazo") consulta = consulta.lt("prazo_dias_restantes", 0);
+  if (atraso === "loja") consulta = consulta.gt("dias_na_loja", DIAS_PARA_DEMORAR);
+  return consulta;
+}
+
 export async function listarOs(
   lojaId: string,
   { filtro, busca, paginas }: { filtro: Filtro; busca: string; paginas: number },
 ): Promise<{ ordens: OsNaLista[]; total: number }> {
   const banco = await bancoDaSessao();
-  const { naLoja, situacoes } = FILTROS[filtro];
   const limite = POR_PAGINA * paginas;
   const padroes = padroesDeBusca(busca);
   if (filtro === "a-receber") {
@@ -127,15 +141,11 @@ export async function listarOs(
     const ordens = data.map((l) => ({ ...resumir(l), falta: centavos(l.falta_centavos ?? 0) }));
     return { ordens, total: count ?? ordens.length };
   }
-  let consulta = banco
-    .from("os_lista")
-    .select(SELECAO, { count: "exact" })
-    .eq("loja_id", lojaId)
-    .order("numero", { ascending: false })
-    .limit(limite)
-    .throwOnError();
-  if (naLoja) consulta = consulta.is("retirado_em", null);
-  if (situacoes) consulta = consulta.in("situacao", situacoes);
+  const { atraso }: Recorte = FILTROS[filtro];
+  let consulta = consultarFiltro(banco, lojaId, filtro).limit(limite).throwOnError();
+  // Nos atrasos, o pior primeiro; no resto, a mais nova.
+  if (atraso === "prazo") consulta = consulta.order("prazo");
+  consulta = consulta.order("numero", { ascending: atraso !== undefined });
   for (const padrao of padroes) consulta = consulta.ilike("busca", padrao);
   const { data, count } = await consulta.throwOnError();
   return { ordens: data.map((l) => ({ ...resumir(l), falta: null })), total: count ?? data.length };
@@ -170,13 +180,14 @@ export async function listarOsDoCliente(lojaId: string, clienteId: string): Prom
 /** Quantas OS há em cada filtro e quanto falta receber das entregues. */
 export async function contarOs(lojaId: string): Promise<{ contagem: Record<Filtro, number>; aReceber: Centavos }> {
   const banco = await bancoDaSessao();
-  const [{ data }, { data: devido }] = await Promise.all([
+  const [{ data }, { data: devido }, vencidas, demorando] = await Promise.all([
     banco.from("os_contagem").select("situacao, na_loja, total").eq("loja_id", lojaId).throwOnError(),
     banco.from("os_a_receber_total").select("quantas, falta_centavos").eq("loja_id", lojaId).maybeSingle().throwOnError(),
+    consultarFiltro(banco, lojaId, "prazo-vencido", true).throwOnError(),
+    consultarFiltro(banco, lojaId, "demorando", true).throwOnError(),
   ]);
   const contar = (filtro: Filtro) => {
-    const { naLoja, situacoes }: { naLoja: true | null; situacoes: readonly SituacaoOs[] | null } =
-      FILTROS[filtro];
+    const { naLoja, situacoes }: Recorte = FILTROS[filtro];
     return data
       .filter((l) => !naLoja || l.na_loja === true)
       .filter((l) => !situacoes || (l.situacao !== null && situacoes.includes(l.situacao)))
@@ -184,8 +195,11 @@ export async function contarOs(lojaId: string): Promise<{ contagem: Record<Filtr
   };
   const contagem = {
     "na-loja": contar("na-loja"),
+    "prazo-vencido": vencidas.count ?? 0,
+    demorando: demorando.count ?? 0,
     "aguardando-aprovacao": contar("aguardando-aprovacao"),
     prontas: contar("prontas"),
+    "para-devolver": contar("para-devolver"),
     "a-receber": devido?.quantas ?? 0,
     entregues: contar("entregues"),
     "nao-realizadas": contar("nao-realizadas"),

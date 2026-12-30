@@ -2,6 +2,7 @@ import { diaDoMomento, escreverDia } from "@/app/_ui/datas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Aviso } from "@/app/_ui/bloco";
 import { Espera } from "@/app/_ui/espera";
 import { Icone } from "@/app/_ui/icone";
 import { lerCliente } from "@/modules/clientes";
@@ -38,11 +39,11 @@ export default async function FichaDoCliente({ params }: PageProps<"/loja/[lojaI
         </div>
       </div>
       {devendo.length > 0 && (
-        <p className="demorando" style={{ marginTop: 12 }}>
-          Deve {escreverReais(total)} de {devendo.length === 1 ? "1 OS entregue" : `${devendo.length} OS entregues`}.
-        </p>
+        <Aviso tom="alerta">
+          <strong>Deve {escreverReais(total)}</strong> de {devendo.length === 1 ? "1 OS entregue" : `${devendo.length} OS entregues`}. Abra a OS para receber.
+        </Aviso>
       )}
-      <div className="colunas" style={{ marginTop: 28 }}>
+      <div className="colunas em-blocos">
         <section className="larga" style={{ gap: 0 }}>
           <h2>Ordens de serviço</h2>
           <ul className="movimento ordens">

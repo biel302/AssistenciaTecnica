@@ -7,7 +7,7 @@ import { souDono } from "@/modules/acesso";
 import { lerLancamentosDaOs, temCaixaAberto } from "@/modules/caixa";
 import { escreverTelefone } from "@/modules/telefone";
 import { lerOs, type OsCompleta } from "@/modules/ordem-servico";
-import { emDias, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
+import { emDias, PROXIMO_PASSO, SITUACOES, tempoNaLoja, TIPOS } from "../nomes";
 import { textoDaGarantia, textoDoPrazo } from "../situacao";
 import { VoltarParaLista } from "../voltar-para-lista";
 import { ChecklistDaOs } from "./checklist-da-os";
@@ -99,6 +99,7 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
           </div>
           {prazo && <div className={prazo.atrasado ? "demorando" : undefined}>{prazo.texto}</div>}
         </div>
+        {os.naLoja && os.situacao !== "entregue" && <p className="proximo"><Icone nome="dica" /><span>{PROXIMO_PASSO[os.situacao]}</span></p>}
         <MudarSituacao
           os={alvo}
           situacao={os.situacao}
@@ -112,8 +113,8 @@ export default async function Detalhe({ params, searchParams }: PageProps<"/loja
         />
       </section>
 
-      <div className="colunas" style={{ marginTop: 32 }}>
-        <div className="larga">
+      <div className="colunas em-blocos">
+        <div className="larga em-blocos">
           <section>
             <h2>Relato do cliente</h2>
             <p className="texto">{os.relato}</p>

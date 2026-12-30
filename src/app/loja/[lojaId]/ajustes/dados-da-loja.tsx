@@ -8,7 +8,7 @@ import { escreverTelefone } from "@/modules/telefone";
 import { acaoSalvarLoja, type TextosDaLoja } from "./acoes";
 
 /** O cabeçalho dos papéis. Também aparece ao lado deles: o papel muda assim que salva. */
-export function EditarLoja({ lojaId, atual }: { lojaId: string; atual: DadosDaLoja }) {
+export function EditarLoja({ lojaId, atual, avisar = true }: { lojaId: string; atual: DadosDaLoja; avisar?: boolean }) {
   const faltam = faltamNaLoja(atual);
   const [textos, setTextos] = useState<TextosDaLoja | null>(null);
   const { gravando, aviso, erroDe, setAviso, gravar } = useGravacao();
@@ -26,7 +26,7 @@ export function EditarLoja({ lojaId, atual }: { lojaId: string; atual: DadosDaLo
     <div ref={area} tabIndex={-1} className="editar-loja">
       {!textos ? (
         <>
-          {faltam.length > 0 && <span>Falta no cabeçalho da loja: {faltam.join(", ")}.</span>}
+          {avisar && faltam.length > 0 && <span>Falta no cabeçalho da loja: {faltam.join(", ")}.</span>}
           <button className="botao pequeno" onClick={() => { setTextos(escrever(atual)); }}>
             {faltam.length > 0 ? "Completar dados da loja" : "Editar dados da loja"}
           </button>

@@ -28,7 +28,7 @@ export default async function CaixaFechado({ params }: PageProps<"/loja/[lojaId]
           : "Ainda aberto."}
         {caixa.diferenca !== null && <> <strong className={caixa.confere ? undefined : "demorando"}>{escreverResultado({ diferenca: caixa.diferenca, confere: caixa.confere })}.</strong></>}
       </p>
-      <section style={{ marginTop: 28, maxWidth: 720 }}>
+      <section className="bloco">
         <h2>Conferência</h2>
         <table className="tabela conferencia">
           <thead>
@@ -53,7 +53,7 @@ export default async function CaixaFechado({ params }: PageProps<"/loja/[lojaId]
           </tbody>
         </table>
       </section>
-      <section style={{ marginTop: 32, maxWidth: 720 }}>
+      <section className="bloco">
         <h2>Operações</h2>
         {dono && !aberto && <p className="nota">Para estornar algo daqui, abra o caixa: o estorno entra no caixa do dia.</p>}
         <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={aberto && dono} />

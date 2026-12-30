@@ -34,7 +34,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/loj
             : <Link className="botao principal" href={`/loja/${lojaId}/os/nova`}>Abrir uma OS</Link>}
         </div>
       ) : (
-        <ul className="movimento pessoas">
+        <ul className="movimento pessoas bloco">
           {clientes.map((c) => (
             <li key={c.id}>
               <Link href={`/loja/${lojaId}/clientes/${c.id}`} prefetch={false}>

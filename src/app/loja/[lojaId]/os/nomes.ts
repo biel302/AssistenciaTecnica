@@ -1,15 +1,26 @@
 import type { NomeDeIcone } from "@/app/_ui/icone";
 import type { ResultadoTeste, SituacaoOs, TipoAparelho } from "@/modules/ordem-servico/regras";
 
-export const SITUACOES: Record<SituacaoOs, { nome: string; icone: NomeDeIcone }> = {
-  aberta: { nome: "Aberta", icone: "os" },
-  aguardando_aprovacao: { nome: "Aguardando aprovação", icone: "relogio" },
-  em_reparo: { nome: "Em reparo", icone: "chave" },
-  pronta: { nome: "Pronta para entregar", icone: "certo" },
-  entregue: { nome: "Entregue", icone: "certoDuplo" },
-  nao_aprovada: { nome: "Não aprovada", icone: "traco" },
-  sem_solucao: { nome: "Sem solução", icone: "exclamacao" },
-  cancelada: { nome: "Cancelada", icone: "xis" },
+export const SITUACOES: Record<SituacaoOs, { nome: string; icone: NomeDeIcone; significado: string }> = {
+  aberta: { nome: "Aberta", icone: "os", significado: "O aparelho chegou e ainda não foi mexido." },
+  aguardando_aprovacao: { nome: "Aguardando aprovação", icone: "relogio", significado: "O orçamento foi enviado e o cliente não respondeu." },
+  em_reparo: { nome: "Em reparo", icone: "chave", significado: "O conserto está em andamento." },
+  pronta: { nome: "Pronta para entregar", icone: "certo", significado: "Consertado. Falta o cliente buscar." },
+  entregue: { nome: "Entregue", icone: "certoDuplo", significado: "Saiu da loja consertado. A garantia conta desse dia." },
+  nao_aprovada: { nome: "Não aprovada", icone: "traco", significado: "O cliente recusou o orçamento. O aparelho volta sem conserto." },
+  sem_solucao: { nome: "Sem solução", icone: "exclamacao", significado: "Não dá para consertar. O aparelho volta sem conserto." },
+  cancelada: { nome: "Cancelada", icone: "xis", significado: "O serviço foi cancelado. Não tem volta: para retomar, abra outra OS." },
+};
+
+/** O que fazer agora, com o aparelho ainda na loja. */
+export const PROXIMO_PASSO: Record<Exclude<SituacaoOs, "entregue">, string> = {
+  aberta: "Lance as peças e serviços abaixo e envie o orçamento, ou inicie o reparo se já estiver combinado.",
+  aguardando_aprovacao: "O cliente precisa responder o orçamento. Se demorar, mande um lembrete.",
+  em_reparo: "Quando terminar, marque como pronta. Se aparecer outro defeito, envie um novo orçamento.",
+  pronta: "Avise o cliente. Na entrega, preencha o checklist de saída e receba o pagamento.",
+  nao_aprovada: "Avise o cliente para buscar o aparelho e registre a retirada quando ele levar.",
+  sem_solucao: "Avise o cliente para buscar o aparelho e registre a retirada quando ele levar.",
+  cancelada: "Avise o cliente para buscar o aparelho e registre a retirada quando ele levar.",
 };
 
 /** O que o botão diz para sair de uma situação e chegar em outra, na ordem de exibição. */

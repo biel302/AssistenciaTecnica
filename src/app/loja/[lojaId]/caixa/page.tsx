@@ -1,6 +1,7 @@
 import { diaDoMomento, escreverMomento, hoje } from "@/app/_ui/datas";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Ajuda, Aviso } from "@/app/_ui/bloco";
 import { souDono } from "@/modules/acesso";
 import { lerCaixa, listarCaixasFechados } from "@/modules/caixa";
 import { escreverReais } from "@/modules/dinheiro";
@@ -22,13 +23,19 @@ export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId
       <h1>Caixa</h1>
       {!caixa && (
         <>
-          <p style={{ marginTop: 6 }}>O caixa está fechado. Abra para receber e lançar.</p>
-          <AbrirCaixa lojaId={lojaId} dica={await dicaDoFundo(lojaId, anteriores[0]?.id)} />
+          <Aviso tom="atencao"><strong>O caixa está fechado.</strong> Abra para receber e lançar.</Aviso>
+          <section className="bloco">
+            <h2>Abrir o caixa</h2>
+            <AbrirCaixa lojaId={lojaId} dica={await dicaDoFundo(lojaId, anteriores[0]?.id)} />
+          </section>
         </>
       )}
       {caixa && dinheiro && (
         <>
-          <section aria-label="Saldo" className="painel saldo">
+          {diaDoMomento(caixa.abertoEm) !== hoje() && (
+            <Aviso tom="alerta"><strong>Este caixa é de outro dia.</strong> Feche e abra um novo para não misturar os dias.</Aviso>
+          )}
+          <section aria-label="Saldo" className="bloco saldo">
             <dl>
               <div className="dinheiro"><dt>Dinheiro na gaveta</dt><dd>{escreverReais(dinheiro.esperado)}</dd></div>
               {caixa.formas.filter((f) => f !== dinheiro).map((f) => (
@@ -38,14 +45,11 @@ export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId
             <p className="nota">
               Aberto em {escreverMomento(caixa.abertoEm)}{caixa.abertoPor && ` por ${caixa.abertoPor}`}.
             </p>
-            {diaDoMomento(caixa.abertoEm) !== hoje() && (
-              <p className="demorando">Este caixa é de outro dia. Feche e abra um novo para não misturar os dias.</p>
-            )}
             <FecharCaixa lojaId={lojaId} caixaId={caixa.id} formas={caixa.formas} />
           </section>
-          <div className="colunas" style={{ marginTop: 32 }}>
-            <div className="metade"><Lancar lojaId={lojaId} /></div>
-            <section className="metade">
+          <div className="colunas em-blocos">
+            <div className="metade em-blocos"><Lancar lojaId={lojaId} /></div>
+            <section className="metade bloco">
               <h2>Operações deste caixa</h2>
               {caixa.lancamentos.length === 0 && <p className="nota" style={{ marginTop: 8 }}>Nada lançado ainda.</p>}
               <Movimento lojaId={lojaId} lancamentos={caixa.lancamentos} podeEstornar={dono} />
@@ -53,8 +57,14 @@ export default async function PaginaDoCaixa({ params }: PageProps<"/loja/[lojaId
           </div>
         </>
       )}
+      <Ajuda titulo="Como funciona o caixa">
+        <p><strong>1. Abra</strong> no começo do dia, contando o troco da gaveta.</p>
+        <p><strong>2. Receba dentro da OS.</strong> O valor entra aqui sozinho. Use “Lançar no caixa” só para o resto, como café ou compra de peça.</p>
+        <p><strong>3. Feche</strong> no fim do dia: conte o dinheiro e compare com o sistema. A diferença fica registrada.</p>
+        <p>Nenhum lançamento é apagado. Errou? O dono estorna, e os dois ficam no histórico.</p>
+      </Ajuda>
       {anteriores.length > 0 && (
-        <section style={{ marginTop: 40, maxWidth: 720 }}>
+        <section className="bloco">
           <h2>Últimos fechamentos</h2>
           <ul className="movimento">
             {anteriores.map((c) => (
